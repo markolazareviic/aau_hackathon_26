@@ -1,4 +1,4 @@
-export const APP_NAME = 'CampusRooms';
+export const APP_NAME = 'UniSpaces';
 
 export const BOOKING_RULES = Object.freeze({
   // Rooms can be booked around the clock (a booking ends at midnight at the latest).
@@ -70,6 +70,6 @@ export const ROOM_TYPES = Object.freeze({
  * codeLength must match Supabase → Authentication → Sign In / Providers → Email → "Email OTP Length".
  */
 export const LOGIN = Object.freeze({
-  emailCodes: false, // switch to true once custom SMTP + the code template are set up (supabase/README.md)
+  emailCodes: true, // needs Brevo SMTP + the code template in Supabase (see supabase/README.md, steps 4–5)
   codeLength: 6,
 });

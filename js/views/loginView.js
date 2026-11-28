@@ -17,7 +17,7 @@ function brandPanel() {
     <aside class="auth-hero" aria-hidden="true">
       <div class="auth-logo">
         <span class="auth-logo-mark"><i></i><i></i><i></i><i></i></span>
-        CampusRooms
+        UniSpaces
       </div>
       <div class="auth-hero-body">
         <h2>Your campus,<br><em>one tap away.</em></h2>
@@ -130,7 +130,7 @@ export function renderLoginView(container, { query } = {}) {
           <div class="auth-panel-inner">
             <div class="auth-logo auth-logo--mobile">
               <span class="auth-logo-mark"><i></i><i></i><i></i><i></i></span>
-              CampusRooms
+              UniSpaces
             </div>
             ${panel}
           </div>

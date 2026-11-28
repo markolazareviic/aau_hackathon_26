@@ -2,15 +2,16 @@
  * Bridge between the live Velxio room sensor (MQTT) and the app's presence data.
  *
  * While a sensor is trusted (online, sent a live message within 15 s) its reading IS the room's
- * presence: OCCUPIED -> person present, EMPTY -> nobody. The existing booking rules then do the rest:
- * presence in the check-in window checks the booking in, no presence within the grace period makes
- * it a no-show (ghosted). The sensor always wins over the door screen's manual buttons.
+ * presence, and the board decides: OCCUPIED checks a running reservation in, EMPTY releases it
+ * immediately (the room turns ghosted and stays so until someone reserves it again).
+ * The sensor always wins over the door screen's manual buttons.
  * UNKNOWN, stale or offline readings change nothing: the last known presence is kept.
  */
 import { connectOccupancy, isTrusted } from '../../booking-integration/occupancy-client.js';
 import { LIVE_SENSORS } from '../config.js';
 import { now } from './clock.js';
 import { notifyLive } from './live.js';
+import { releaseBySensor } from './reservations.js';
 import { setPresence } from './sensors.js';
 
 const PRESENCE_BY_STATE = { OCCUPIED: true, EMPTY: false };
@@ -21,7 +22,11 @@ function sync(roomId, sensor) {
   if (!sensorRooms.has(roomId) || !isTrusted(sensor, Date.now(), occupancy.options)) return;
   const present = PRESENCE_BY_STATE[sensor.state];
   if (present === undefined) return;
-  if (setPresence(roomId, present, now(), 'sensor')) notifyLive();
+  const at = now();
+  let changed = setPresence(roomId, present, at, 'sensor');
+  // The board decides: EMPTY while a reservation is running releases it (room turns ghosted).
+  if (!present && releaseBySensor(roomId, at)) changed = true;
+  if (changed) notifyLive();
 }
 
 export function initLiveSensor() {

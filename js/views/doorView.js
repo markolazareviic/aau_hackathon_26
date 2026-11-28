@@ -217,7 +217,7 @@ export function renderDoorView(container, { params }) {
       free: '<button type="button" class="ds-btn ds-btn--primary" data-door="use">Use now</button>',
       booked: '<button type="button" class="ds-btn ds-btn--primary" data-door="check-in">Check in</button>',
       ghosted: '', // no claiming: whoever walks in first turns the room "In use" (sensor)
-    }[info.checkedIn || info.walkIn ? 'ghosted' : info.status];
+    }[info.checkedIn ? 'ghosted' : info.status];
 
     return `
       <div class="ds-reality">
@@ -242,7 +242,7 @@ export function renderDoorView(container, { params }) {
 
   function renderScreen(info, sensors, at) {
     const model = realityModel(info, sensors, at);
-    const text = SCREEN_TEXT[info.checkedIn || info.walkIn ? 'inUse' : info.status];
+    const text = SCREEN_TEXT[info.checkedIn ? 'inUse' : info.status];
     const flashHtml = state.flash && state.flash.until > Date.now()
       ? `<div class="ds-flash" role="status">${esc(state.flash.text)}</div>`
       : '';

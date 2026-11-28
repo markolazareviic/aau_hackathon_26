@@ -34,8 +34,8 @@ are locked. Connect a free email service. Pick **one**:
 4. In Supabase: Authentication → **Emails** → **SMTP Settings** → **Enable custom SMTP**:
    | Field | Value |
    |---|---|
-   | Sender email | the sender you verified in step 2 |
-   | Sender name | `CampusRooms` |
+   | Sender email | `aau.unispaces@gmail.com` (verified in Brevo) |
+   | Sender name | `UniSpaces AAU` |
    | Host | `smtp-relay.brevo.com` |
    | Port | `587` |
    | Username | the SMTP login from step 3 (looks like `xxxx@smtp-brevo.com`) |
@@ -53,7 +53,7 @@ Without your own domain, some codes may land in spam. Fine for a hackathon.
    | Field | Value |
    |---|---|
    | Sender email | e.g. `login@yourdomain.com` |
-   | Sender name | `CampusRooms` |
+   | Sender name | `UniSpaces AAU` |
    | Host | `smtp.resend.com` |
    | Port | `465` |
    | Username | `resend` |
@@ -63,9 +63,9 @@ Without your own domain, some codes may land in spam. Fine for a hackathon.
 
 Then (either option): Authentication → **Rate Limits** → set **emails per hour** to e.g. `100`.
 
-## 5. The login email (code + link)
+## 5. The login email (code)
 Authentication → **Emails** → **Templates**. Do this for **Confirm signup** and for **Magic Link**:
-1. **Subject**: `Your CampusRooms login code: {{ .Token }}`
+1. **Subject**: `Your UniSpaces AAU code: {{ .Token }}`
 2. **Message body**: switch to the source/HTML view, delete everything, paste the contents of
    [`email-template.html`](email-template.html).
 3. **Save changes**.

@@ -100,6 +100,25 @@ export function expireNoShows(at = now()) {
   return list;
 }
 
+/**
+ * Rooms with a live board: the board decides. When it reports EMPTY while a reservation is running
+ * (checked in or not), that reservation is released right away and the room turns ghosted.
+ * It stays ghosted until someone makes a new reservation. Returns true when something was released.
+ */
+export function releaseBySensor(roomId, at = now()) {
+  const list = getReservations(at);
+  const t = at.getTime();
+  const running = list.find(
+    (r) => r.roomId === roomId && r.status === 'active' && Date.parse(r.start) <= t && t < Date.parse(r.end),
+  );
+  if (!running) return false;
+
+  running.status = 'no-show';
+  running.releasedAt = at.toISOString();
+  writeAll(list);
+  return true;
+}
+
 export function getRoomReservationsForDay(roomId, day, at = now()) {
   return expireNoShows(at)
     .filter((r) => r.roomId === roomId && isSameDay(new Date(r.start), day))

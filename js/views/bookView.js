@@ -16,7 +16,6 @@ function statusLine(info) {
   if (info.status === 'free' || info.status === 'ghosted') {
     return info.next ? `Free until ${formatTime(new Date(info.next.start))}` : 'Free for the rest of the day';
   }
-  if (info.walkIn) return 'In use (walk-in after a no-show)';
   return `Busy until ${formatTime(new Date(info.reservation.end))}`;
 }
 

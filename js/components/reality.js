@@ -34,7 +34,7 @@ export function realityModel(info, sensors, at) {
   const model = { tone: 'free', sensor, countdown: null, nudged: false };
 
   // "In use" (checked in, or walked in after a no-show) is still the "booked" status, shown as Reserved.
-  switch (info.status === 'booked' && (info.checkedIn || info.walkIn) ? 'in-use' : info.status) {
+  switch (info.status === 'booked' && info.checkedIn ? 'in-use' : info.status) {
     case 'booked': {
       const graceMs = BOOKING_RULES.noShowGraceSeconds * 1000;
       const remainingMs = info.checkInDeadline - at;
@@ -47,11 +47,6 @@ export function realityModel(info, sensors, at) {
     }
     case 'in-use':
       model.tone = 'match';
-      if (info.walkIn) {
-        model.calendar = { title: `Reserved ${range(r)}`, detail: `Released at ${formatTime(new Date(r.releasedAt))} · no-show` };
-        model.verdict = 'The booking was released and someone walked in – the room is in use.';
-        break;
-      }
       model.calendar = { title: `Reserved ${range(r)}`, detail: r.title };
       model.verdict = r.checkInSource === 'sensor'
         ? 'Reserved and in use – checked in automatically by the room sensor.'

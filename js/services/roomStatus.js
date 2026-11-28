@@ -2,7 +2,6 @@ import { ALL_ROOMS } from '../data/campus.js';
 import { getCheckInDeadline } from './bookingRules.js';
 import { now } from './clock.js';
 import { expireNoShows } from './reservations.js';
-import { getPresenceOverrides } from './sensors.js';
 import { atTime } from '../utils/time.js';
 
 /*
@@ -11,10 +10,10 @@ import { atTime } from '../utils/time.js';
  *  booked   – reservation running, waiting for check-in (still within grace period)
  *  ghosted  – reservation was auto-cancelled (no-show); room is actually free to use
  * There is no separate "occupied" status: a checked-in reservation stays "booked" (shown as
- * "Reserved") with checkedIn: true. A ghosted room where the sensor detects someone is also
- * "booked" with walkIn: true – whoever walks in first has it; no booking is created.
+ * "Reserved") with checkedIn: true. A ghosted room stays ghosted – even if someone walks in –
+ * until somebody makes a new reservation for it.
  */
-function computeStatus(reservations, at, presence) {
+function computeStatus(reservations, at) {
   const t = at.getTime();
   const endOfDay = atTime(at, 23, 59).getTime();
 
@@ -33,10 +32,7 @@ function computeStatus(reservations, at, presence) {
   }
 
   const noShow = running.find((r) => r.status === 'no-show');
-  if (noShow) {
-    if (presence?.present) return { status: 'booked', reservation: noShow, walkIn: true, next };
-    return { status: 'ghosted', reservation: noShow, next };
-  }
+  if (noShow) return { status: 'ghosted', reservation: noShow, next };
 
   return { status: 'free', reservation: null, next };
 }
@@ -48,10 +44,9 @@ export function buildStatusIndex(at = now()) {
     byRoom.get(reservation.roomId).push(reservation);
   }
 
-  const presence = getPresenceOverrides();
   const index = new Map();
   for (const room of ALL_ROOMS) {
-    index.set(room.id, computeStatus(byRoom.get(room.id) ?? [], at, presence[room.id]));
+    index.set(room.id, computeStatus(byRoom.get(room.id) ?? [], at));
   }
   return index;
 }
