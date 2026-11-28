@@ -1,141 +1,226 @@
-/* Campus overview + floor plan (SVG) */
+/* Campus map: building tabs, floor switcher and the floor plan (SVG) */
 
-.map-layout {
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--status-free);
+  vertical-align: 1px;
+  animation: live-pulse 2.4s ease-out infinite;
+}
+
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-free) 45%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 6px transparent; }
+}
+
+/* Building tabs */
+.map-buildings {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-4);
-}
-
-@media (min-width: 960px) {
-  .map-layout {
-    grid-template-columns: 340px 1fr;
-    align-items: start;
-  }
-}
-
-.map-layout > .card {
-  margin-top: 0;
-  min-width: 0;
-}
-
-.floor-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
 
-/* Campus overview */
-.campus-svg {
-  display: block;
-  width: 100%;
-  height: auto;
+.map-building {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.2s var(--ease);
 }
 
-.campus-ground {
-  fill: var(--map-ground);
+.map-building:hover {
+  border-color: var(--color-border-strong);
+  transform: translateY(-1px);
 }
 
-.campus-path {
-  stroke: var(--map-path);
-  stroke-width: 10;
-  stroke-linecap: round;
-  fill: none;
+.map-building.is-selected {
+  border-color: var(--color-text);
 }
 
-.campus-building rect.campus-building-shape {
-  fill: var(--color-surface);
-  stroke: var(--plan-wall);
-  stroke-width: 2;
-  transition: fill 0.15s;
+.map-building-code {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
-.campus-building:hover rect.campus-building-shape {
-  fill: var(--color-primary-soft);
+.map-building.is-selected .map-building-code {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-surface);
 }
 
-.campus-building.is-selected rect.campus-building-shape {
-  fill: var(--color-primary-soft);
-  stroke: var(--color-primary);
-  stroke-width: 3;
+.map-building-text {
+  display: grid;
+  line-height: 1.35;
 }
 
-.campus-building text {
-  font-family: var(--font);
-  fill: var(--color-text);
-  pointer-events: none;
+.map-building-text strong {
+  font-weight: 500;
 }
 
-.campus-building .campus-code {
-  font-size: 24px;
-  font-weight: 700;
+.map-building-text span {
+  color: var(--color-muted);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.campus-building .campus-meta {
-  font-size: 14px;
-  fill: var(--color-muted);
+.map-building-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  height: 3px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 99px;
 }
 
-.status-bar-free     { fill: var(--status-free); }
-.status-bar-booked   { fill: var(--status-booked); }
-.status-bar-occupied { fill: var(--status-occupied); }
-.status-bar-ghosted  { fill: var(--status-ghosted); }
+.map-building-bar i { display: block; }
+.bar-free     { background: var(--status-free); }
+.bar-booked   { background: var(--status-booked); }
+.bar-occupied { background: var(--status-occupied); }
+.bar-ghosted  { background: var(--status-ghosted); }
+
+/* Floor plan card */
+.map-card {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.map-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.map-card-head h2 {
+  margin: 0;
+}
+
+.map-floors {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.map-floors a {
+  padding: 5px 12px;
+  border-radius: 6px;
+  color: var(--color-muted);
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.map-floors a:hover {
+  color: var(--color-text);
+}
+
+.map-floors a[aria-current="true"] {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--color-border);
+}
+
+.map-tip {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.map-tip strong {
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.map-card .legend {
+  margin: 0;
+}
 
 /* Floor plan */
 .floorplan-scroll {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
 }
 
 .floorplan-svg {
   display: block;
   width: 100%;
-  min-width: 680px;
+  min-width: 640px;
   height: auto;
+  font-family: var(--font);
 }
 
 .fp-outline {
   fill: var(--plan-floor);
-  stroke: var(--plan-wall);
-  stroke-width: 4;
+  stroke: var(--color-border);
+  stroke-width: 1.5;
 }
 
-.fp-corridor {
-  fill: var(--plan-corridor);
-}
-
-.fp-corridor-label {
-  font-size: 13px;
-  fill: var(--plan-corridor-text);
-  letter-spacing: 6px;
-  text-transform: uppercase;
+.fp-corridor-line {
+  stroke: var(--color-border);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 8;
+  stroke-linecap: round;
 }
 
 .fp-facility rect {
-  fill: var(--plan-facility);
-  stroke: var(--plan-floor);
-  stroke-width: 3;
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
 }
 
 .fp-facility text {
-  font-size: 13px;
   fill: var(--color-muted);
+  font-size: 12px;
+  font-weight: 500;
 }
 
-.fp-room rect {
-  fill: var(--room-bg);
+.fp-room {
+  transform-box: fill-box;
+  transition: transform 0.2s var(--ease), opacity 0.2s;
+}
+
+.fp-room-shape {
+  fill: color-mix(in srgb, var(--room-color) 6%, var(--color-surface));
+  stroke: color-mix(in srgb, var(--room-color) 28%, var(--color-border));
+  stroke-width: 1.2;
+  transition: stroke 0.15s, fill 0.15s;
+}
+
+:root[data-theme="dark"] .fp-room-shape {
+  fill: color-mix(in srgb, var(--room-color) 9%, var(--color-surface));
+  stroke: color-mix(in srgb, var(--room-color) 38%, var(--color-border));
+}
+
+.fp-room:hover,
+.fp-room:focus-visible {
+  transform: translateY(-2px);
+}
+
+.fp-room:hover .fp-room-shape,
+.fp-room:focus-visible .fp-room-shape {
   stroke: var(--room-color);
-  stroke-width: 2.5;
-  transition: opacity 0.15s, filter 0.15s;
-}
-
-.fp-room:hover rect,
-.fp-room:focus-visible rect {
-  filter: brightness(0.93);
-  stroke-width: 4;
 }
 
 .fp-room:focus-visible {
@@ -144,33 +229,264 @@
 
 .fp-room text {
   pointer-events: none;
-  fill: var(--color-text);
 }
 
 .fp-room .fp-room-code {
-  font-size: 17px;
-  font-weight: 700;
+  fill: var(--color-text);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
 }
 
 .fp-room .fp-room-meta {
-  font-size: 13px;
   fill: var(--color-muted);
+  font-size: 13px;
 }
 
-.fp-room--free     { --room-color: var(--status-free);     --room-bg: var(--status-free-bg); }
-.fp-room--booked   { --room-color: var(--status-booked);   --room-bg: var(--status-booked-bg); }
-.fp-room--occupied { --room-color: var(--status-occupied); --room-bg: var(--status-occupied-bg); }
-.fp-room--ghosted  { --room-color: var(--status-ghosted);  --room-bg: var(--status-ghosted-bg); }
-
-.fp-room.is-dimmed {
-  opacity: 0.2;
+.fp-room-status text {
+  fill: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
 }
 
-.fp-room.is-highlighted rect {
+.fp-status-dot {
+  fill: var(--room-color);
+}
+
+.fp-room--free     { --room-color: var(--status-free); }
+.fp-room--booked   { --room-color: var(--status-booked); }
+.fp-room--occupied { --room-color: var(--status-occupied); }
+.fp-room--ghosted  { --room-color: var(--status-ghosted); }
+
+.fp-room.is-dimmed { opacity: 0.25; }
+.fp-room.is-faded { opacity: 0.45; }
+
+.fp-room.is-highlighted .fp-room-shape {
   stroke: var(--color-primary);
-  stroke-width: 6;
+  stroke-width: 2.5;
 }
 
-.fp-room.is-faded {
+/*
+ * The only motion on the plan: a soft ring on rooms waiting for check-in,
+ * and a slowly floating ghost on released rooms. --k/--o give each room its own speed/offset.
+ */
+.fp-room-status,
+.fp-ghost {
+  --dur: calc(var(--T) * var(--k, 1));
+  --del: calc(var(--T) * var(--k, 1) * var(--o, 0) * -1);
+}
+
+.fp-room-status { --T: 2.4s; }
+.fp-ghost { --T: 4s; }
+
+.fp-status-ring {
+  fill: none;
+  stroke: var(--room-color);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fp-ring var(--dur) ease-out var(--del) infinite;
+}
+
+@keyframes fp-ring {
+  0% { transform: scale(1); opacity: 0.7; }
+  70%, 100% { transform: scale(2.6); opacity: 0; }
+}
+
+.fp-ghost path {
+  fill: color-mix(in srgb, var(--status-ghosted) 12%, var(--color-surface));
+  stroke: var(--status-ghosted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.fp-ghost circle {
+  fill: var(--status-ghosted);
+}
+
+.fp-ghost-float {
+  animation: fp-float var(--dur) ease-in-out var(--del) infinite;
+}
+
+@keyframes fp-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.fp-room.is-dimmed .fp-ghost,
+.fp-room.is-faded .fp-ghost,
+.fp-room.is-dimmed .fp-status-ring,
+.fp-room.is-faded .fp-status-ring {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .map-buildings {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 4px;
+  }
+
+  .map-building {
+    flex: 0 0 72%;
+    scroll-snap-align: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .fp-status-ring,
+  .fp-ghost-float {
+    animation: none;
+  }
+}
+
+/* "Lost item" marker: outlined ring + label in the middle of a room */
+.fp-lost {
+  --lost-color: #db2777;
+}
+
+[data-theme="dark"] .fp-lost {
+  --lost-color: #f472b6;
+}
+
+.fp-lost-label {
+  fill: var(--lost-color);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.fp-lost-ring {
+  fill: color-mix(in srgb, var(--lost-color) 10%, transparent);
+  stroke: var(--lost-color);
+  stroke-width: 4;
+}
+
+.fp-lost-pulse {
+  fill: none;
+  stroke: var(--lost-color);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fp-lost-pulse 2.4s ease-out infinite;
+}
+
+@keyframes fp-lost-pulse {
+  0% { transform: scale(1); opacity: 0.6; }
+  70%, 100% { transform: scale(1.9); opacity: 0; }
+}
+
+.fp-room.is-dimmed .fp-lost,
+.fp-room.is-faded .fp-lost {
   opacity: 0.45;
+}
+
+.fp-room.is-dimmed .fp-lost-pulse,
+.fp-room.is-faded .fp-lost-pulse {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-lost-pulse { animation: none; opacity: 0; }
+}
+
+.map-lost-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 2px 0 4px;
+  border: 2px solid #db2777;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+/*
+ * Vivid rooms: solid status colours with white text (overrides the pale tints above).
+ * Slightly richer shades than the status badges so the plan pops in light and dark mode.
+ */
+.fp-room--free     { --room-color: #16a34a; --room-color-2: #15803d; }
+.fp-room--booked   { --room-color: #f59e0b; --room-color-2: #d97706; }
+.fp-room--occupied { --room-color: #ef4444; --room-color-2: #dc2626; }
+.fp-room--ghosted  { --room-color: #8b5cf6; --room-color-2: #7c3aed; }
+
+.fp-room .fp-room-shape,
+:root[data-theme="dark"] .fp-room .fp-room-shape {
+  fill: var(--room-color);
+  stroke: var(--room-color-2);
+  stroke-width: 1.5;
+}
+
+.fp-room:hover .fp-room-shape,
+.fp-room:focus-visible .fp-room-shape {
+  fill: var(--room-color-2);
+  stroke: var(--room-color-2);
+}
+
+.fp-room:hover,
+.fp-room:focus-visible {
+  cursor: pointer;
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--room-color) 35%, transparent));
+}
+
+.fp-room .fp-room-code,
+.fp-room-status text {
+  fill: #ffffff;
+}
+
+.fp-room .fp-room-meta {
+  fill: rgba(255, 255, 255, 0.85);
+}
+
+.fp-room .fp-status-dot {
+  fill: #ffffff;
+}
+
+.fp-room .fp-status-ring {
+  stroke: #ffffff;
+}
+
+/* Amber needs dark text to stay readable */
+.fp-room--booked .fp-room-code,
+.fp-room--booked .fp-room-status text { fill: #1c1917; }
+.fp-room--booked .fp-room-meta { fill: rgba(28, 25, 23, 0.75); }
+.fp-room--booked .fp-status-dot { fill: #1c1917; }
+.fp-room--booked .fp-status-ring { stroke: #1c1917; }
+
+/* Ghost and lost-item marks on a coloured room */
+.fp-room .fp-ghost path {
+  fill: rgba(255, 255, 255, 0.2);
+  stroke: #ffffff;
+}
+
+.fp-room .fp-ghost circle {
+  fill: #ffffff;
+}
+
+.fp-room .fp-lost,
+[data-theme="dark"] .fp-room .fp-lost {
+  --lost-color: #ffffff;
+}
+
+.fp-room .fp-lost-ring {
+  fill: #db2777;
+}
+
+.fp-room--booked .fp-lost {
+  --lost-color: #1c1917;
+}
+
+.fp-room.is-highlighted .fp-room-shape {
+  stroke: var(--color-text);
+  stroke-width: 3;
+}
+
+/* Facility icons (stairs, toilets, lift) instead of text */
+.fp-facility-icon {
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

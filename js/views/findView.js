@@ -1,57 +1,86 @@
 import { BOOKING_RULES, ROOM_TYPES } from '../config.js';
-import { BUILDINGS, getBuilding, getFloor, getRoom } from '../data/campus.js';
+import { ALL_ROOMS, BUILDINGS, getBuilding, getRoom } from '../data/campus.js';
 import { showToast } from '../components/toast.js';
-import { daySlots } from '../services/bookingRules.js';
 import { now } from '../services/clock.js';
 import { notifyLive, onLiveUpdate } from '../services/live.js';
+import { locate } from '../services/geoLocation.js';
 import {
   campusPlanUrl,
+  clearLocation,
   describeDistance,
   describeLocation,
   getLocation,
-  locateNearestBuilding,
   setLocation,
 } from '../services/location.js';
 import { quickBook } from '../services/reservations.js';
 import { findFreeRooms } from '../services/roomFinder.js';
 import { createViewRoot, esc, setHTML } from '../utils/dom.js';
-import { atTime, dateKey, formatDuration, formatTime } from '../utils/time.js';
+import { atTime, formatTime } from '../utils/time.js';
 
-const SEAT_OPTIONS = [0, 2, 6, 20, 40];
-const OFF_CAMPUS_KM = 1;
+const BOOKABLE_ROOMS = ALL_ROOMS.filter((r) => r.bookable);
+const TYPE_CHIPS = [['', 'All'], ['study', 'Study'], ['seminar', 'Seminar'], ['meeting', 'Meeting'], ['lab', 'Lab']]
+  .filter(([type]) => !type || BOOKABLE_ROOMS.some((r) => r.type === type));
+const SEAT_CHIPS = [[0, 'Any'], [4, '4+'], [8, '8+'], [20, '20+'], [40, '40+']];
+const DURATION_CHIPS = [[0, 'Any'], [60, '1 h+'], [120, '2 h+'], [180, '3 h+']];
+const BUILDING_CHIPS = [['', 'All'], ...BUILDINGS
+  .filter((b) => b.floors.some((f) => f.rooms.some((r) => r.bookable)))
+  .map((b) => [b.code, b.description.split(' · ')[0]])];
+const EQUIPMENT = [...new Set(BOOKABLE_ROOMS.flatMap((r) => r.equipment))].sort();
 
-function upcomingStarts(at) {
-  return daySlots(at).map((s) => s.start).filter((start) => start > at);
+const DEFAULTS = () => ({ type: '', seats: 0, building: '', minFree: 0, accessible: false, equipment: new Set() });
+
+const gpsIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>';
+
+const kmOrM = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`);
+
+// Message under the header after "Use my location" (null = nothing to say).
+function geoNotice(geo, buildingChips) {
+  if (!geo || geo.status === 'campus' || geo.status === 'locating') return null;
+  const heading = `<div class="chip-group">${buildingChips}</div>`;
+  const text = {
+    away: `You're not on campus${geo.simulated ? ' (simulated)' : ''} – about ${kmOrM(geo.metersFromCampus)} away, so rooms are listed in the normal order. Heading over? Pick where you'll arrive:`,
+    denied: 'Location access is blocked for this site. Allow it in your browser settings, or pick a building:',
+    unavailable: "Couldn't get your position. Try again, or pick a building:",
+    unsupported: "This browser can't share a location. Pick a building:",
+    insecure: 'Location only works on a secure (https) page. Pick a building:',
+  }[geo.status];
+  return `<p>${esc(text)}</p>${heading}`;
 }
 
-function resultCard(result, isNow, start) {
-  const { room, until, minutesFree, ghost, distance } = result;
-  const building = getBuilding(room.buildingCode);
-  const floor = getFloor(room.buildingCode, room.level);
-  const badge = ghost
-    ? '<span class="badge badge--ghosted">Ghost booking · free</span>'
-    : '<span class="badge badge--free">Free</span>';
+const navIcon ='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 
-  const bookAction = isNow
-    ? `<button type="button" class="btn${ghost ? ' btn--ghosted' : ''}" data-book-now="${esc(room.id)}">${ghost ? 'Claim now' : 'Book now'}</button>`
-    : `<a class="btn" href="#/room/${encodeURIComponent(room.id)}?day=${dateKey(start)}&start=${encodeURIComponent(start.toISOString())}">Book</a>`;
+function chips(name, options, selected) {
+  return options.map(([value, label]) => `
+    <button type="button" class="chip" data-chip="${name}" data-value="${esc(String(value))}"
+            aria-pressed="${String(value) === String(selected)}">${esc(label)}</button>`).join('');
+}
+
+function walkText(distance) {
+  return distance ? describeDistance(distance).split(' · ').pop() : '';
+}
+
+function resultCard({ room, until, ghost, distance }) {
+  const href = `#/room/${encodeURIComponent(room.id)}`;
+  const facts = [`Free until ${formatTime(until)}`, walkText(distance)].filter(Boolean).join(' · ');
+  // Ghost rooms are not claimed: whoever walks in first has the room (the sensor marks it "In use").
+  const action = ghost
+    ? '<span class="find-walkin">Just walk in</span>'
+    : `<button type="button" class="btn btn--small" data-book-now="${esc(room.id)}">Book now</button>`;
 
   return `
     <article class="find-card${ghost ? ' find-card--ghost' : ''}">
-      <div class="find-card-main">
-        <div class="find-card-head">
-          <a class="find-card-title" href="#/room/${encodeURIComponent(room.id)}">${esc(room.label)}</a>
-          ${badge}
-        </div>
-        <div class="muted">${esc(ROOM_TYPES[room.type])} · ${room.seats} seats · ${esc(building.name)}, ${esc(floor.label)}</div>
-        <div class="find-card-facts">
-          <span>Free until <strong>${formatTime(until)}</strong> (${formatDuration(minutesFree)})</span>
-          ${distance ? `<span>${esc(describeDistance(distance))}</span>` : ''}
-        </div>
+      <div class="find-card-top">
+        <a class="find-card-title" href="${href}">${esc(room.label)}</a>
+        <span class="find-status find-status--${ghost ? 'ghosted' : 'free'}">${ghost ? 'Released' : 'Free'}</span>
       </div>
-      <div class="find-card-actions">
-        ${bookAction}
-        <a class="btn btn--ghost" href="${campusPlanUrl(room)}" target="_blank" rel="noopener">Navigate</a>
+      <p class="find-card-meta">${esc(ROOM_TYPES[room.type])} · ${room.seats} seats</p>
+      <div class="find-card-bottom">
+        <span class="find-card-facts">${esc(facts)}</span>
+        <div class="find-card-actions">
+          ${action}
+          <a class="btn btn--ghost btn--icon" href="${campusPlanUrl(room)}" target="_blank" rel="noopener"
+             aria-label="Directions to ${esc(room.label)}" title="Directions">${navIcon}</a>
+        </div>
       </div>
     </article>`;
 }
@@ -62,46 +91,76 @@ export function renderFindView(container, { query }) {
   if (fromRoom) setLocation({ buildingCode: fromRoom.buildingCode, level: fromRoom.level, roomId: fromRoom.id, source: 'qr' });
 
   const root = createViewRoot(container, 'view view-find');
-  const state = { start: 'now', seats: 0, building: '', draft: null, locating: false };
+  // geo: result of the last "Use my location" (null until used; not part of the filters).
+  const state = { ...DEFAULTS(), draft: null, geo: null };
 
   root.innerHTML = `
-    <div class="page-header">
+    <div class="page-header find-header">
       <div>
-        <h1>Find a free room</h1>
+        <h1>Free right now</h1>
         <p class="muted" data-summary></p>
       </div>
+      <div class="find-location" data-location></div>
     </div>
 
-    <section class="card location-bar" aria-label="Your location" data-location></section>
+    <div class="find-geo-notice" data-geo-notice hidden></div>
 
-    <div class="filters">
-      <label class="field">
-        <span class="field-label">When</span>
-        <select data-filter="start"></select>
-      </label>
-      <label class="field">
-        <span class="field-label">Seats</span>
-        <select data-filter="seats">
-          ${SEAT_OPTIONS.map((n) => `<option value="${n}">${n ? `${n}+` : 'Any'}</option>`).join('')}
-        </select>
-      </label>
-      <label class="field">
-        <span class="field-label">Building</span>
-        <select data-filter="building">
-          <option value="">All buildings</option>
-          ${BUILDINGS.map((b) => `<option value="${b.code}">${b.code} · ${esc(b.name)}</option>`).join('')}
-        </select>
-      </label>
-    </div>
+    <section class="card find-filters" aria-label="Filters" data-filters></section>
 
-    <div class="find-results" data-results></div>`;
+    <div class="find-results" data-results></div>
+
+    <p class="muted find-plan-hint">Need a room later? <a href="#/book">Create a reservation</a> instead.</p>`;
 
   const el = {
     summary: root.querySelector('[data-summary]'),
     location: root.querySelector('[data-location]'),
-    start: root.querySelector('[data-filter="start"]'),
+    geoNotice: root.querySelector('[data-geo-notice]'),
+    filters: root.querySelector('[data-filters]'),
     results: root.querySelector('[data-results]'),
   };
+
+  const moreCount = () => (state.minFree ? 1 : 0) + (state.accessible ? 1 : 0) + state.equipment.size;
+  const activeCount = () => (state.type ? 1 : 0) + (state.seats ? 1 : 0) + (state.building ? 1 : 0) + moreCount();
+
+  function renderFilters() {
+    const more = moreCount();
+    const wasOpen = el.filters.querySelector('details')?.open ?? false;
+    setHTML(el.filters, `
+      <div class="find-filter-row">
+        <span class="find-filter-label">Type</span>
+        <div class="chip-group" role="group" aria-label="Room type">${chips('type', TYPE_CHIPS, state.type)}</div>
+      </div>
+      <div class="find-filter-row">
+        <span class="find-filter-label">Seats</span>
+        <div class="chip-group" role="group" aria-label="Seats">${chips('seats', SEAT_CHIPS, state.seats)}</div>
+      </div>
+      ${BUILDING_CHIPS.length > 2 ? `<div class="find-filter-row">
+        <span class="find-filter-label">Building</span>
+        <div class="chip-group" role="group" aria-label="Building">${chips('building', BUILDING_CHIPS, state.building)}</div>
+      </div>` : ''}
+      <details class="find-more"${wasOpen ? ' open' : ''}>
+        <summary>More filters${more ? ` <span class="find-more-count">${more}</span>` : ''}</summary>
+        <div class="find-filter-row">
+          <span class="find-filter-label">Free for</span>
+          <div class="chip-group" role="group" aria-label="Free for at least">${chips('minFree', DURATION_CHIPS, state.minFree)}</div>
+        </div>
+        <div class="find-filter-row">
+          <span class="find-filter-label">Equipment</span>
+          <div class="chip-group" role="group" aria-label="Equipment">
+            ${EQUIPMENT.map((item) => `
+              <button type="button" class="chip" data-equipment="${esc(item)}"
+                      aria-pressed="${state.equipment.has(item)}">${esc(item)}</button>`).join('')}
+          </div>
+        </div>
+        <div class="find-filter-row">
+          <span class="find-filter-label">Access</span>
+          <div class="chip-group">
+            <button type="button" class="chip" data-accessible aria-pressed="${state.accessible}">Step-free access</button>
+          </div>
+        </div>
+      </details>
+      ${activeCount() ? '<button type="button" class="find-clear" data-clear>Clear all filters</button>' : ''}`);
+  }
 
   function renderLocation() {
     const loc = getLocation();
@@ -110,101 +169,92 @@ export function renderFindView(container, { query }) {
       const building = getBuilding(state.draft.buildingCode);
       setHTML(el.location, `
         <div class="location-edit">
-          <label class="field">
-            <span class="field-label">Building</span>
-            <select data-draft="building">
-              ${BUILDINGS.map((b) => `<option value="${b.code}"${b === building ? ' selected' : ''}>${b.code} · ${esc(b.name)}</option>`).join('')}
-            </select>
-          </label>
-          <label class="field">
-            <span class="field-label">Floor</span>
-            <select data-draft="level">
-              ${building.floors.map((f) => `<option value="${f.level}"${f.level === state.draft.level ? ' selected' : ''}>${esc(f.label)}</option>`).join('')}
-            </select>
-          </label>
-          <div class="location-actions">
-            <button type="button" class="btn" data-loc="save">Save</button>
-            <button type="button" class="btn btn--ghost" data-loc="cancel">Cancel</button>
-          </div>
+          <select data-draft="building" aria-label="Building">
+            ${BUILDINGS.map((b) => `<option value="${b.code}"${b === building ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}
+          </select>
+          <select data-draft="level" aria-label="Floor">
+            ${building.floors.map((f) => `<option value="${f.level}"${f.level === state.draft.level ? ' selected' : ''}>${esc(f.label)}</option>`).join('')}
+          </select>
+          <button type="button" class="btn btn--small" data-loc="save">Save</button>
+          <button type="button" class="btn btn--ghost btn--small" data-loc="cancel">Cancel</button>
         </div>`);
       return;
     }
 
-    const gpsLabel = state.locating ? 'Locating…' : 'Use GPS';
+    const locating = state.geo?.status === 'locating';
+    const gpsButton = `
+      <button type="button" class="btn btn--small${loc ? ' btn--ghost' : ''}" data-loc="gps"${locating ? ' disabled' : ''}>
+        <span class="btn-icon">${gpsIcon}</span>${locating ? 'Locating…' : loc?.source === 'gps' ? 'Update' : 'Use my location'}
+      </button>`;
+    const accuracy = loc?.source === 'gps' && state.geo?.accuracy ? ` title="GPS accuracy about ${state.geo.accuracy} m"` : '';
+
     setHTML(el.location, `
-      <div class="location-text">
+      <div class="find-location-row">
         ${loc
-          ? `<span class="field-label">You are at</span><strong>${esc(describeLocation(loc))}</strong>`
-          : '<strong>Where are you?</strong><span class="muted">Set your location to see the nearest rooms first.</span>'}
-      </div>
-      <div class="location-actions">
-        <button type="button" class="btn btn--ghost" data-loc="gps"${state.locating ? ' disabled' : ''}>${gpsLabel}</button>
-        <button type="button" class="btn btn--ghost" data-loc="edit">${loc ? 'Change' : 'Choose building'}</button>
+          ? `<button type="button" class="find-location-btn" data-loc="edit"${accuracy}>${navIcon}
+               <span>Near <strong>${esc(describeLocation(loc))}</strong></span></button>`
+          : '<button type="button" class="find-location-link" data-loc="edit">Choose building</button>'}
+        ${gpsButton}
       </div>`);
+
+    const buildingChips = BUILDING_CHIPS.filter(([code]) => code)
+      .map(([code, label]) => `<button type="button" class="chip" data-heading="${code}">${esc(label)}</button>`).join('');
+    const notice = geoNotice(state.geo, buildingChips);
+    el.geoNotice.hidden = !notice;
+    setHTML(el.geoNotice, notice ?? '');
   }
 
-  function renderStartOptions(at) {
-    const starts = upcomingStarts(at);
-    if (state.start !== 'now' && !starts.some((s) => s.toISOString() === state.start)) state.start = 'now';
-    setHTML(el.start, [
-      `<option value="now"${state.start === 'now' ? ' selected' : ''}>Now</option>`,
-      ...starts.map((s) => {
-        const value = s.toISOString();
-        return `<option value="${value}"${value === state.start ? ' selected' : ''}>Today ${formatTime(s)}</option>`;
-      }),
-    ].join(''));
+  async function useMyLocation() {
+    state.geo = { status: 'locating' };
+    state.draft = null;
+    update();
+    const result = await locate();
+    state.geo = result;
+    if (result.status === 'campus') {
+      const building = getBuilding(result.buildingCode);
+      setLocation({ buildingCode: building.code, level: building.floors[0].level, point: result.point, source: 'gps' });
+    } else if (result.status === 'away' && getLocation()?.source === 'gps') {
+      clearLocation(); // an old on-campus GPS fix no longer applies
+    }
+    update();
+  }
+
+  function matches({ room, minutesFree }) {
+    if (state.type && room.type !== state.type) return false;
+    if (state.minFree && minutesFree < state.minFree) return false;
+    if (state.accessible && !room.accessible) return false;
+    for (const item of state.equipment) if (!room.equipment.includes(item)) return false;
+    return true;
   }
 
   function update() {
     const at = now();
     renderLocation();
-    renderStartOptions(at);
+    renderFilters();
 
-    const isNow = state.start === 'now';
-    const start = isNow ? at : new Date(state.start);
     const results = findFreeRooms({
       at,
-      start,
+      start: at,
       location: getLocation(),
       minSeats: state.seats,
       buildingCode: state.building,
-    });
+    }).filter(matches);
     const ghosts = results.filter((r) => r.ghost).length;
-    const closed = isNow && (at < atTime(at, BOOKING_RULES.openHour) || at >= atTime(at, BOOKING_RULES.closeHour));
+    const closed = at < atTime(at, BOOKING_RULES.openHour) || at >= atTime(at, BOOKING_RULES.closeHour);
 
     setHTML(el.summary, closed
       ? `Rooms can be used ${BOOKING_RULES.openHour}:00–${BOOKING_RULES.closeHour}:00.`
-      : `${results.length} room${results.length === 1 ? '' : 's'} free ${isNow ? 'right now' : `from ${formatTime(start)}`}` +
-        (ghosts ? ` · <strong>${ghosts} ghost booking${ghosts === 1 ? '' : 's'} released</strong>` : ''));
+      : `${results.length} room${results.length === 1 ? '' : 's'} free` +
+        (ghosts ? ` · ${ghosts} released from no-shows` : ''));
 
     setHTML(el.results, results.length
-      ? results.map((r) => resultCard(r, isNow, start)).join('')
-      : `<div class="card empty-state">${closed ? 'The campus is closed right now. Pick a later time.' : 'No free rooms match. Try fewer seats or another building.'}</div>`);
-  }
-
-  async function useGps() {
-    state.locating = true;
-    update();
-    try {
-      const { building, km } = await locateNearestBuilding();
-      setLocation({ buildingCode: building.code, level: 0, source: 'gps' });
-      showToast(km > OFF_CAMPUS_KM
-        ? `You seem to be off campus (${km.toFixed(1)} km). Showing distances from ${building.name}.`
-        : `You are near ${building.name}. GPS can't tell the floor – change it if needed.`);
-    } catch (error) {
-      showToast(error.message, 'error');
-    } finally {
-      state.locating = false;
-      update();
-    }
+      ? results.map(resultCard).join('')
+      : `<div class="card empty-state">${closed
+        ? 'The campus is closed right now. <a href="#/book">Book for later</a>.'
+        : `No free rooms match these filters.${activeCount() ? ' <button type="button" class="find-clear" data-clear>Clear all filters</button>' : ''}`}</div>`);
   }
 
   root.addEventListener('change', (event) => {
-    const filter = event.target.dataset.filter;
-    if (filter === 'start') state.start = event.target.value;
-    if (filter === 'seats') state.seats = Number(event.target.value);
-    if (filter === 'building') state.building = event.target.value;
-
     const draft = event.target.dataset.draft;
     if (draft === 'building') state.draft = { buildingCode: event.target.value, level: getBuilding(event.target.value).floors[0].level };
     if (draft === 'level') state.draft.level = Number(event.target.value);
@@ -212,10 +262,43 @@ export function renderFindView(container, { query }) {
   });
 
   root.addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-chip]');
+    if (chip) {
+      const { chip: name, value } = chip.dataset;
+      state[name] = name === 'seats' || name === 'minFree' ? Number(value) : value;
+      return update();
+    }
+
+    const equipment = event.target.closest('[data-equipment]');
+    if (equipment) {
+      const item = equipment.dataset.equipment;
+      if (state.equipment.has(item)) state.equipment.delete(item);
+      else state.equipment.add(item);
+      return update();
+    }
+
+    if (event.target.closest('[data-accessible]')) {
+      state.accessible = !state.accessible;
+      return update();
+    }
+
+    if (event.target.closest('[data-clear]')) {
+      Object.assign(state, DEFAULTS());
+      return update();
+    }
+
+    const heading = event.target.closest('[data-heading]');
+    if (heading) {
+      const building = getBuilding(heading.dataset.heading);
+      setLocation({ buildingCode: building.code, level: building.floors[0].level, source: 'manual' });
+      state.geo = null;
+      return update();
+    }
+
     const locButton = event.target.closest('[data-loc]');
     if (locButton) {
       const action = locButton.dataset.loc;
-      if (action === 'gps') useGps();
+      if (action === 'gps') return useMyLocation();
       if (action === 'edit') {
         const loc = getLocation();
         state.draft = { buildingCode: loc?.buildingCode ?? BUILDINGS[0].code, level: loc?.level ?? 0 };
@@ -223,10 +306,10 @@ export function renderFindView(container, { query }) {
       if (action === 'save') {
         setLocation({ ...state.draft, source: 'manual' });
         state.draft = null;
+        state.geo = null;
       }
       if (action === 'cancel') state.draft = null;
-      update();
-      return;
+      return update();
     }
 
     const bookButton = event.target.closest('[data-book-now]');
@@ -235,7 +318,7 @@ export function renderFindView(container, { query }) {
       const result = quickBook(room.id, { title: 'Booked from Find a room' });
       if (result.ok) {
         const r = result.reservation;
-        showToast(`${room.label} is yours until ${formatTime(new Date(r.end))}. Check in within ${BOOKING_RULES.noShowGraceMinutes} min.`, 'success');
+        showToast(`${room.label} is yours until ${formatTime(new Date(r.end))}. Check in within ${BOOKING_RULES.noShowGraceLabel}.`, 'success');
       } else {
         showToast(result.error, 'error');
       }

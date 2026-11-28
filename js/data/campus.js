@@ -87,66 +87,26 @@ function buildFloor(buildingCode, level, northRow, southRow) {
   };
 }
 
-// Approximate GPS positions (AAU Klagenfurt area), used to pick the nearest building.
-const GEO = {
-  Z: { lat: 46.6166, lng: 14.2653 },
-  S: { lat: 46.6159, lng: 14.2653 },
-  N: { lat: 46.6173, lng: 14.2653 },
-  V: { lat: 46.6166, lng: 14.2638 },
-};
-
 function building(code, name, description, campusShape, floorSpecs) {
   return {
     code,
     name,
     description,
     campusShape,
-    geo: GEO[code],
     floors: floorSpecs.map(([level, north, south]) => buildFloor(code, level, north, south)),
   };
 }
 
+// Kept simple for the demo: one building, one floor, six study rooms.
+// The ids (Z.0.01 …) stay stable for the sensor and the database; people see "Study Room 1" etc.
+const studyRoom = (n, seats, w, equipment) =>
+  room(`0${n}`, 'study', seats, w, { label: `Study Room ${n}`, name: `Study Room ${n}`, equipment });
+
 export const BUILDINGS = [
-  building('Z', 'Zentralgebäude', 'Central building', { x: 150, y: 110, w: 300, h: 80 }, [
+  building('Z', 'Central building', 'Central building', { x: 40, y: 110, w: 300, h: 80 }, [
     [0,
-      [room('01', 'seminar', 30, 2), room('03', 'study', 8), facility('Stairs'), room('05', 'meeting', 12), facility('WC')],
-      [room('02', 'lab', 24, 2), room('04', 'study', 6), room('06', 'seminar', 36, 2), facility('Lift', 0.5)]],
-    [1,
-      [room('08', 'seminar', 40, 2), room('09', 'seminar', 36, 2), facility('Stairs'), room('11', 'study', 6), facility('WC')],
-      [room('02', 'lab', 30, 2), room('04', 'meeting', 10), room('06', 'study', 8), room('10', 'seminar', 28, 1.5), facility('Lift', 0.5)]],
-    [2,
-      [room('15', 'seminar', 32, 2), room('17', 'study', 6), facility('Stairs'), room('19', 'study', 6), facility('WC')],
-      [room('12', 'meeting', 14), room('14', 'lab', 28, 2), room('16', 'seminar', 24, 1.5), facility('Lift', 0.5)]],
-  ]),
-
-  building('S', 'Südtrakt', 'South wing · lecture halls', { x: 180, y: 220, w: 240, h: 70 }, [
-    [0,
-      [room('26', 'lecture', 602, 3, { label: 'HS A', name: 'Lecture hall HS A' }), facility('Stairs'), room('18', 'lecture', 220, 2, { label: 'HS B', name: 'Lecture hall HS B' })],
-      [room('10', 'lecture', 120, 2, { label: 'HS 1', name: 'Lecture hall HS 1' }), room('12', 'lecture', 120, 2, { label: 'HS 2', name: 'Lecture hall HS 2' }), facility('WC'), room('14', 'seminar', 40, 1.5)]],
-    [1,
-      [room('21', 'seminar', 45, 2), room('23', 'seminar', 45, 2), facility('Stairs'), room('25', 'study', 8)],
-      [room('20', 'lecture', 90, 2, { label: 'HS 3', name: 'Lecture hall HS 3' }), room('22', 'lecture', 90, 2, { label: 'HS 4', name: 'Lecture hall HS 4' }), facility('WC'), room('24', 'meeting', 12)]],
-  ]),
-
-  building('N', 'Nordtrakt', 'North wing · labs & study rooms', { x: 180, y: 20, w: 240, h: 70 }, [
-    [0,
-      [room('01', 'lab', 30, 2), room('03', 'lab', 30, 2), facility('Stairs'), room('05', 'study', 6)],
-      [room('02', 'study', 6), room('04', 'study', 6), room('06', 'study', 8), facility('WC'), room('08', 'meeting', 10)]],
-    [1,
-      [room('42', 'seminar', 34, 2), room('44', 'lab', 26, 2), facility('Stairs'), room('46', 'study', 6)],
-      [room('41', 'study', 6), room('43', 'study', 6), room('45', 'meeting', 12), facility('WC'), room('47', 'seminar', 24, 1.5)]],
-    [2,
-      [room('71', 'seminar', 30, 2), room('73', 'study', 8), facility('Stairs'), room('75', 'meeting', 16, 1.5)],
-      [room('70', 'lab', 24, 2), room('72', 'study', 6), facility('WC'), room('74', 'seminar', 28, 1.5)]],
-  ]),
-
-  building('V', 'Vorstufengebäude', 'West building · seminar rooms', { x: 20, y: 110, w: 100, h: 80 }, [
-    [0,
-      [room('01', 'seminar', 30, 2), facility('Stairs'), room('03', 'study', 8)],
-      [room('02', 'seminar', 30, 2), facility('WC'), room('04', 'meeting', 10)]],
-    [1,
-      [room('04', 'seminar', 36, 2), facility('Stairs'), room('27', 'seminar', 30, 2)],
-      [room('34', 'seminar', 40, 2), facility('WC'), room('36', 'study', 8)]],
+      [studyRoom(1, 8, 1.2, ['Whiteboard', 'Screen']), studyRoom(2, 4, 0.9, ['Whiteboard']), facility('Stairs'), studyRoom(3, 6, 1, ['Whiteboard', 'Screen'])],
+      [studyRoom(4, 12, 1.4, ['Projector', 'Whiteboard', 'Video conferencing']), facility('WC'), studyRoom(5, 6, 1, ['Whiteboard']), studyRoom(6, 10, 1.1, ['Screen', 'Whiteboard'])]],
   ]),
 ];
 

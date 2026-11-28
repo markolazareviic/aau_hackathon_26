@@ -1,0 +1,28 @@
+<!--
+  CampusRooms login email. Paste this into BOTH Supabase templates:
+  Authentication → Emails → Templates → "Confirm signup" and "Magic Link".
+  Suggested subject: Your CampusRooms login code: {{ .Token }}
+-->
+<div style="margin:0;padding:32px 16px;background:#f4f4f5;font-family:Inter,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#18181b">
+  <div style="max-width:440px;margin:0 auto;background:#ffffff;border:1px solid #e4e4e7;border-radius:12px;padding:32px">
+    <div style="font-size:15px;font-weight:600;margin-bottom:24px">
+      <span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:#2563eb;vertical-align:-3px;margin-right:8px"></span>CampusRooms
+    </div>
+
+    <h1 style="font-size:20px;font-weight:600;margin:0 0 8px">Your login code</h1>
+    <p style="font-size:14px;line-height:1.6;color:#52525b;margin:0 0 24px">
+      Enter this code in the app to log in. It expires in 10 minutes.
+    </p>
+
+    <div style="font-size:32px;font-weight:600;letter-spacing:10px;text-align:center;padding:16px;background:#f4f4f5;border:1px solid #e4e4e7;border-radius:10px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+      {{ .Token }}
+    </div>
+
+    <p style="font-size:14px;line-height:1.6;color:#52525b;margin:24px 0 12px">Or log in with one click:</p>
+    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:500;padding:10px 18px;border-radius:8px">Log in to CampusRooms</a>
+
+    <p style="font-size:12px;line-height:1.6;color:#a1a1aa;margin:28px 0 0">
+      You received this because someone entered {{ .Email }} on CampusRooms. If that wasn't you, you can ignore this email.
+    </p>
+  </div>
+</div>

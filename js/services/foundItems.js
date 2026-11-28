@@ -19,6 +19,7 @@ export function getFoundItems(roomId) {
 }
 
 export function reportFoundItem({ roomId, description, location = '', handedTo, source = 'app' }, at = now()) {
+  if (getCurrentUser().isDemo) return { ok: false, error: 'Please log in to report a found item.' };
   const text = description?.trim() ?? '';
   if (!text) return { ok: false, error: 'Please describe what you found.' };
   if (text.length > MAX_DESCRIPTION) return { ok: false, error: `Keep the description under ${MAX_DESCRIPTION} characters.` };

@@ -25,32 +25,42 @@ export function realityModel(info, sensors, at) {
   const sensor = sensors.present
     ? { title: 'Someone is here', detail: `for ${formatDuration(minutesSince(sensors.since))}` }
     : { title: emptySince ? `Empty for ${formatDuration(minutesSince(emptySince))}` : 'Nobody here', detail: '' };
-  sensor.detail = [sensor.detail, `CO₂ ${sensors.co2} ppm · ${airLabel(sensors.co2)}`].filter(Boolean).join(' · ');
+  sensor.detail = [
+    sensor.detail,
+    `CO₂ ${sensors.co2} ppm · ${airLabel(sensors.co2)}`,
+    sensors.source === 'sensor' && 'live sensor',
+  ].filter(Boolean).join(' · ');
 
   const model = { tone: 'free', sensor, countdown: null, nudged: false };
 
-  switch (info.status) {
+  // "In use" (checked in, or walked in after a no-show) is still the "booked" status, shown as Reserved.
+  switch (info.status === 'booked' && (info.checkedIn || info.walkIn) ? 'in-use' : info.status) {
     case 'booked': {
-      const graceMs = BOOKING_RULES.noShowGraceMinutes * 60_000;
+      const graceMs = BOOKING_RULES.noShowGraceSeconds * 1000;
       const remainingMs = info.checkInDeadline - at;
       model.tone = 'mismatch';
-      model.calendar = { title: `Booked ${range(r)}`, detail: r.title };
-      model.verdict = `Booked, but nobody is here. Released at ${formatTime(info.checkInDeadline)} unless someone checks in.`;
+      model.calendar = { title: `Reserved ${range(r)}`, detail: r.title };
+      model.verdict = `Reserved, but nobody is here. Released at ${formatTime(info.checkInDeadline)} unless someone checks in.`;
       model.countdown = { remainingMs, progress: Math.min(1, Math.max(0, 1 - remainingMs / graceMs)) };
       model.nudged = (at - new Date(r.start)) / 60_000 >= NUDGE_AFTER_MINUTES;
       break;
     }
-    case 'occupied':
+    case 'in-use':
       model.tone = 'match';
-      model.calendar = { title: `Booked ${range(r)}`, detail: r.title };
+      if (info.walkIn) {
+        model.calendar = { title: `Reserved ${range(r)}`, detail: `Released at ${formatTime(new Date(r.releasedAt))} · no-show` };
+        model.verdict = 'The booking was released and someone walked in – the room is in use.';
+        break;
+      }
+      model.calendar = { title: `Reserved ${range(r)}`, detail: r.title };
       model.verdict = r.checkInSource === 'sensor'
-        ? 'Booked and in use – checked in automatically by the room sensor.'
-        : 'Booked and in use.';
+        ? 'Reserved and in use – checked in automatically by the room sensor.'
+        : 'Reserved and in use.';
       break;
     case 'ghosted':
       model.tone = 'ghost';
-      model.calendar = { title: `Booked ${range(r)}`, detail: `Released at ${formatTime(new Date(r.releasedAt))} · no-show` };
-      model.verdict = 'Ghost booking: nobody came. The room is free – claim it.';
+      model.calendar = { title: `Reserved ${range(r)}`, detail: `Released at ${formatTime(new Date(r.releasedAt))} · no-show` };
+      model.verdict = 'Ghost booking: nobody came. The room is free – just walk in.';
       break;
     default:
       model.calendar = {

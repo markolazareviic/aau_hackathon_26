@@ -3,8 +3,15 @@
  * phone and laptop see the same data. The app keeps reading/writing localStorage synchronously;
  * this module pushes local changes up and pulls remote changes (realtime) down.
  * If Supabase is unreachable or the tables are missing, the app keeps working locally.
+ *
+ * Security lives in the database (row level security, see supabase/schema.sql). This module only
+ * sends rows the logged-in user is allowed to change, so other people's data is never touched:
+ * changes the app derives for other bookings (e.g. a no-show) stay local until the server's
+ * expire_no_shows() writes the same result.
  */
 import { supabase } from '../../supabase.js';
+import { showToast } from '../components/toast.js';
+import { getCurrentUser } from './session.js';
 import { dateKey } from '../utils/time.js';
 import { fullKey, load, onSave, save } from './storage.js';
 
@@ -117,6 +124,20 @@ const SYNCED = {
   },
 };
 
+const isDemoData = (row) => row.source === 'seed' || row.source === 'demo';
+const PERMISSIONS = {
+  reservations: {
+    canWrite: (row, me) => row.user_id === me.id || isDemoData(row),
+    canDelete: (row) => row.source === 'seed',
+  },
+  foundItems: {
+    canWrite: (row, me) => row.reported_by === me.id,
+    canDelete: (row, me) => row.reported_by === me.id,
+  },
+  presence: { canWrite: () => true, canDelete: () => true },
+  demoClock: { canWrite: () => true, canDelete: () => false },
+};
+
 const TABLE_TO_KEY = Object.fromEntries(Object.entries(SYNCED).map(([key, c]) => [c.table, key]));
 
 // Last rows known to be on the server, per key: Map(id -> JSON string). Used to send only diffs.
@@ -132,32 +153,109 @@ function applyRemote(key, value) {
   window.dispatchEvent(new StorageEvent('storage', { key: fullKey(key) }));
 }
 
+// Releases no-shows / sensor check-ins on the server, for everybody's bookings.
+async function expireOnServer() {
+  const { error } = await supabase.rpc('expire_no_shows');
+  if (error) console.warn('[cloudSync] expire_no_shows:', error.message);
+}
+
+/*
+ * Rows the server already has are UPDATEd; only new rows are INSERTed.
+ * Not an upsert: Postgres checks an upsert against the INSERT policy even when the row exists,
+ * and those policies only allow fresh rows (e.g. a new booking must be 'active', not checked in),
+ * so a no-show, cancel or check-in sent as an upsert was always rejected.
+ */
+async function saveRows(config, rows, known) {
+  const table = supabase.from(config.table);
+  const existing = rows.filter((row) => known.has(String(row[config.idColumn])));
+  const fresh = rows.filter((row) => !known.has(String(row[config.idColumn])));
+
+  for (const row of existing) {
+    const { error } = await supabase.from(config.table).update(row).eq(config.idColumn, row[config.idColumn]);
+    if (error) return error;
+  }
+  if (fresh.length) {
+    const { error } = await table.insert(fresh);
+    // Already on the server (e.g. created by another device just now): update instead.
+    if (error?.code === '23505') {
+      for (const row of fresh) {
+        const res = await supabase.from(config.table).update(row).eq(config.idColumn, row[config.idColumn]);
+        if (res.error) return res.error;
+      }
+    } else if (error) {
+      return error;
+    }
+  }
+  return null;
+}
+
 async function push(key, value) {
+  const me = getCurrentUser();
+  if (me.isDemo) return; // not logged in (e.g. door screen kiosk): read-only
+
   const config = SYNCED[key];
+  const allowed = PERMISSIONS[key];
   const rows = config.toRows(value);
   const next = rowMap(config, rows);
   const prev = snapshot[key] ?? new Map();
+  const idOf = (row) => String(row[config.idColumn]);
 
-  const changed = rows.filter((row) => prev.get(String(row[config.idColumn])) !== next.get(String(row[config.idColumn])));
-  const removed = config.keepRows ? [] : [...prev.keys()].filter((id) => !next.has(id));
+  const changed = rows.filter((row) => prev.get(idOf(row)) !== next.get(idOf(row)) && allowed.canWrite(row, me));
+  const removed = config.keepRows
+    ? []
+    : [...prev.entries()].filter(([id, json]) => !next.has(id) && allowed.canDelete(JSON.parse(json), me)).map(([id]) => id);
+  // Rows we may not change are taken as-is; the next pull brings the server's version.
+  snapshot[key] = next;
   if (!changed.length && !removed.length) return;
 
-  snapshot[key] = next;
-  pending[key] = (pending[key] ?? 0) + 1;
-  try {
-    if (changed.length) {
-      const { error } = await supabase.from(config.table).upsert(changed);
-      if (error) throw error;
+  const restore = (ids) => {
+    for (const id of ids) {
+      if (prev.has(id)) snapshot[key].set(id, prev.get(id));
+      else snapshot[key].delete(id);
     }
+  };
+
+  pending[key] = (pending[key] ?? 0) + 1;
+  let ownError = null;
+  try {
+    if (key === 'reservations') {
+      await expireOnServer();
+      // Demo data first (e.g. a released sample booking), then the user's own rows.
+      const demoRows = changed.filter(isDemoData);
+      const ownRows = changed.filter((row) => !isDemoData(row));
+      const demoError = await saveRows(config, demoRows, prev);
+      if (demoError) {
+        console.warn('[cloudSync] demo data not saved:', demoError.message);
+        restore(demoRows.map(idOf));
+      }
+      ownError = await saveRows(config, ownRows, prev);
+      if (ownError) restore(ownRows.map(idOf));
+    } else {
+      ownError = await saveRows(config, changed, prev);
+      if (ownError) restore(changed.map(idOf));
+    }
+
     if (removed.length) {
       const { error } = await supabase.from(config.table).delete().in(config.idColumn, removed);
-      if (error) throw error;
+      if (error) {
+        console.warn(`[cloudSync] could not delete from ${config.table}:`, error.message);
+        restore(removed);
+      }
     }
   } catch (error) {
     console.warn(`[cloudSync] could not save ${config.table}:`, error.message ?? error);
-    snapshot[key] = prev; // retry the diff on the next save
+    snapshot[key] = prev;
   } finally {
     pending[key] -= 1;
+  }
+
+  if (ownError) {
+    console.warn(`[cloudSync] ${config.table} rejected:`, ownError.message);
+    showToast(ownError.code === '23P01'
+      ? 'Someone else just booked this room. Please pick another time or room.'
+      : 'Your change could not be saved. Showing the latest data.', 'error');
+    // Show the truth from the server instead of the change that was refused.
+    pull(key).catch(() => {});
   }
 }
 
@@ -210,6 +308,10 @@ export async function initCloudSync() {
   onSave((key, value) => {
     if (SYNCED[key]) push(key, value);
   });
+
+  // Rooms are released even when nobody touches them; any open app can trigger the server check.
+  expireOnServer();
+  setInterval(expireOnServer, 30_000);
 
   const channel = supabase.channel('campus-sync');
   for (const table of Object.keys(TABLE_TO_KEY)) {

@@ -30,7 +30,7 @@ export function blocksRoom(reservation) {
 export function getCheckInDeadline(reservation) {
   const start = Date.parse(reservation.start);
   const created = Date.parse(reservation.createdAt) || start;
-  const deadline = addMinutes(new Date(Math.max(start, created)), RULES.noShowGraceMinutes);
+  const deadline = new Date(Math.max(start, created) + RULES.noShowGraceSeconds * 1000);
   const end = new Date(reservation.end);
   return deadline < end ? deadline : end;
 }
@@ -138,10 +138,10 @@ export function validateBooking({ roomId, userId, start, end }, reservations, at
   const conflicts = (r) => blocksRoom(r) && overlaps(start, end, new Date(r.start), new Date(r.end));
 
   const roomConflict = reservations.find((r) => r.roomId === roomId && conflicts(r));
-  if (roomConflict) return `The room is already booked ${range(roomConflict)}.`;
+  if (roomConflict) return `This room is already reserved ${range(roomConflict)}.`;
 
   const userConflict = reservations.find((r) => r.userId === userId && conflicts(r));
-  if (userConflict) return `You already have a booking at that time (${userConflict.roomId}, ${range(userConflict)}).`;
+  if (userConflict) return `You already have a booking at that time (${getRoom(userConflict.roomId)?.label ?? userConflict.roomId}, ${range(userConflict)}).`;
 
   return null;
 }

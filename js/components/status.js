@@ -12,9 +12,9 @@ export function describeStatus(info) {
 
   switch (info.status) {
     case 'booked':
-      return `Booked until ${until(info.reservation)} · check-in by ${formatTime(info.checkInDeadline)}`;
-    case 'occupied':
-      return `In use until ${until(info.reservation)}`;
+      if (info.walkIn) return 'In use · walked in after a no-show';
+      if (info.checkedIn) return `Reserved until ${until(info.reservation)} · in use`;
+      return `Reserved until ${until(info.reservation)} · check-in by ${formatTime(info.checkInDeadline)}`;
     case 'ghosted':
       return `No-show, booking released · ${nextText}`;
     default:

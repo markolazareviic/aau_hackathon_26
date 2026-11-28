@@ -20,8 +20,15 @@
 .back-link {
   display: inline-block;
   margin-bottom: var(--space-3);
-  text-decoration: none;
+  color: var(--color-muted);
+  font-size: 0.9rem;
   font-weight: 500;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.back-link:hover {
+  color: var(--color-text);
 }
 
 .card {
@@ -29,7 +36,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: var(--space-4);
+  padding: var(--space-5);
 }
 
 .card + .card {
@@ -37,7 +44,7 @@
 }
 
 .card-title {
-  font-size: 1.05rem;
+  font-size: 1rem;
   margin-bottom: var(--space-3);
 }
 
@@ -51,20 +58,30 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 40px;
+  min-height: 38px;
   padding: 8px 16px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: var(--color-primary);
   color: var(--color-primary-contrast);
-  font-weight: 600;
+  font-size: 0.92rem;
+  font-weight: 500;
   text-decoration: none;
 }
 
+.btn:not(:disabled):hover {
+  background: var(--color-primary-hover);
+}
+
 .btn--ghost {
-  background: transparent;
-  color: var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-text);
   border-color: var(--color-border);
+}
+
+.btn--ghost:not(:disabled):hover {
+  background: var(--color-surface-2);
+  border-color: var(--color-border-strong);
 }
 
 /* Chips (building selector) and segmented control (floor selector) */
@@ -79,15 +96,21 @@
 .segmented a {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 34px;
   padding: 6px 14px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
   background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 0.9rem;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.chip:hover {
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
 }
 
 .segmented {
@@ -109,10 +132,9 @@
 
 .chip[aria-current="true"],
 .segmented a[aria-current="true"] {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-primary-contrast);
-  font-weight: 600;
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-surface);
 }
 
 /* Status badge */
@@ -120,17 +142,17 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 10px;
+  padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .badge::before {
   content: "";
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: currentColor;
 }
@@ -152,26 +174,29 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 34px;
-  padding: 4px 12px;
+  min-height: 30px;
+  padding: 3px 11px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 0.88rem;
+  font-size: 0.84rem;
+  transition: opacity 0.15s, border-color 0.15s;
+}
+
+.legend-item:hover {
+  border-color: var(--color-border-strong);
 }
 
 .legend-item[aria-pressed="false"] {
-  opacity: 0.45;
-  text-decoration: line-through;
+  opacity: 0.4;
 }
 
 .legend-swatch {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  border: 2px solid var(--swatch);
-  background: var(--swatch-bg);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--swatch);
 }
 
 .legend-item--free     { --swatch: var(--status-free);     --swatch-bg: var(--status-free-bg); }
@@ -180,7 +205,8 @@
 .legend-item--ghosted  { --swatch: var(--status-ghosted);  --swatch-bg: var(--status-ghosted-bg); }
 
 .legend-count {
-  font-weight: 700;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Notice / info box */
@@ -188,10 +214,11 @@
   display: flex;
   gap: var(--space-2);
   padding: var(--space-3);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-primary-soft);
+  background: var(--color-surface-2);
   color: var(--color-text);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 .card .notice {
@@ -216,18 +243,17 @@
 
 .room-card {
   display: block;
-  padding: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--color-border);
-  border-left: 5px solid var(--card-accent, var(--color-border));
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
   text-decoration: none;
-  box-shadow: var(--shadow);
+  transition: border-color 0.15s, transform 0.2s var(--ease);
 }
 
 .room-card:hover {
-  border-color: var(--card-accent);
+  border-color: var(--color-border-strong);
 }
 
 .room-card--free     { --card-accent: var(--status-free); }
@@ -269,24 +295,29 @@
 
 .info-grid div {
   padding: var(--space-3);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  background: var(--color-surface-2);
 }
 
 .info-grid dt {
   font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
   color: var(--color-muted);
 }
 
 .info-grid dd {
   margin: 2px 0 0;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .placeholder-list {
   margin: 0;
   padding-left: 1.2em;
   color: var(--color-muted);
+}
+
+/* Small explanatory line under a page header (instead of a boxed notice) */
+.page-hint {
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+  font-size: 0.88rem;
 }

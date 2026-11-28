@@ -1,0 +1,73 @@
+/* Motion: short, subtle and consistent. Buttons lift 1px, pages fade in on navigation. */
+
+.btn,
+.chip,
+.day-tab,
+.legend-item {
+  transition:
+    transform 0.2s var(--ease),
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.btn:not(:disabled):hover,
+.chip:hover,
+.day-tab:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.btn:not(:disabled):active,
+.chip:active,
+.day-tab:not(:disabled):active {
+  transform: translateY(0);
+  transition-duration: 0.05s;
+}
+
+/* Page switch: each route renders a fresh .view, so this plays on every navigation */
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.view {
+  animation: view-in 0.28s var(--ease) backwards;
+}
+
+/* Home tiles arrive one after another (static content only: live lists would replay it on refresh) */
+.view .home-shortcut {
+  animation: view-in 0.32s var(--ease) backwards;
+}
+
+.view .home-shortcut:nth-child(2) { animation-delay: 0.03s; }
+.view .home-shortcut:nth-child(3) { animation-delay: 0.06s; }
+.view .home-shortcut:nth-child(4) { animation-delay: 0.09s; }
+
+/* Login: switching between the email and code steps */
+.auth-panel-inner {
+  animation: view-in 0.28s var(--ease) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .btn:hover,
+  .chip:hover,
+  .day-tab:hover {
+    transform: none !important;
+  }
+}

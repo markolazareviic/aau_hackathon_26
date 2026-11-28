@@ -68,9 +68,9 @@
 }
 
 .day-tab[aria-pressed="true"] {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-primary-contrast);
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-surface);
 }
 
 .day-tab[aria-pressed="true"] .day-tab-date {
@@ -93,10 +93,10 @@
   align-items: flex-start;
   min-width: 0;
   padding: 6px 8px;
-  border: 1px solid var(--slot-color);
-  border-left-width: 4px;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   background: var(--slot-bg);
+  box-shadow: inset 3px 0 0 var(--slot-color);
   color: var(--color-text);
   text-align: left;
   line-height: 1.25;
@@ -107,13 +107,13 @@
 }
 
 .slot:not(:disabled):hover {
-  filter: brightness(0.95);
-  border-color: var(--color-primary);
+  border-color: var(--color-border-strong);
 }
 
 .slot-time {
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .slot-label {
@@ -308,4 +308,1195 @@
 
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }
+}
+
+/* Booking popup (map → tap a room) */
+.book-dialog {
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.book-dialog[open] {
+  animation: book-dialog-in 0.22s var(--ease);
+}
+
+.book-dialog::backdrop {
+  background: rgba(9, 9, 11, 0.45);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+@keyframes book-dialog-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.book-dialog-inner {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.book-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.book-dialog-head h2 {
+  margin: 0 0 2px;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.book-dialog-head .muted {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.book-dialog-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.book-dialog-close:hover {
+  color: var(--color-text);
+  background: var(--color-surface-2);
+}
+
+.book-dialog-close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.book-dialog-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  font-size: 0.88rem;
+}
+
+.book-dialog-section {
+  display: grid;
+  gap: 6px;
+  margin-bottom: var(--space-4);
+}
+
+.book-dialog-days {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.book-dialog-days .chip {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.book-busy-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.book-busy {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--status-occupied) 12%, transparent);
+  color: var(--status-occupied);
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.book-dialog-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.book-dialog-times .field {
+  margin: 0;
+}
+
+.book-dialog-duration {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 9px;
+  white-space: nowrap;
+}
+
+.book-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.book-dialog-actions .btn:last-child:not(.btn--ghost) {
+  flex: 1;
+}
+
+.book-dialog-note {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.book-dialog-hint {
+  margin: var(--space-3) 0 0;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.book-dialog .form-error {
+  margin: var(--space-3) 0 0;
+}
+
+/* Phones: slide up from the bottom as a sheet */
+@media (max-width: 600px) {
+  .book-dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-radius: 18px 18px 0 0;
+    border-bottom: 0;
+  }
+
+  .book-dialog[open] {
+    animation-name: book-sheet-in;
+  }
+
+  .book-dialog-inner {
+    padding: var(--space-5) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+  }
+
+  .book-dialog-times {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .book-dialog-duration {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 6px;
+    padding: 0;
+  }
+}
+
+@keyframes book-sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-dialog[open] { animation: none; }
+}
+
+/* Popup: day chips + Calendar/Times switch on one row */
+.book-dialog-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.book-dialog-row .book-dialog-days {
+  flex: 1;
+  min-width: 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+
+.book-mode {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+}
+
+.book-mode button {
+  min-height: 28px;
+  padding: 2px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.book-mode button[aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.book-dialog-times {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Calendar: the day as 30-minute slots */
+.book-cal-hint {
+  margin: 0 0 var(--space-2);
+  font-size: 0.82rem;
+}
+
+.book-cal {
+  position: relative;
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 4px 6px 4px 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overscroll-behavior: contain;
+}
+
+.book-cal-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: stretch;
+  height: 26px;
+}
+
+.book-cal-row.is-hour {
+  border-top: 1px solid var(--color-border);
+}
+
+.book-cal-row:first-child {
+  border-top: 0;
+}
+
+.book-cal-time {
+  padding: 2px 0 0 10px;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.book-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 1px 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.book-slot:not(:disabled):hover {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+.book-slot:disabled {
+  cursor: default;
+}
+
+.book-slot.is-off {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--color-border) 60%, transparent) 6px 7px);
+}
+
+.book-slot.is-booked {
+  border-radius: 0;
+  margin: 0;
+  background: color-mix(in srgb, var(--status-occupied) 16%, var(--color-surface));
+  color: var(--status-occupied);
+}
+
+/* The selected block: one continuous blue bar from start to end */
+.book-slot.is-selected {
+  margin: 0;
+  border-radius: 0;
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.book-slot.is-selected:hover {
+  background: var(--color-primary-hover);
+}
+
+.book-slot.is-start {
+  margin-top: 2px;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.book-slot.is-end {
+  margin-bottom: 2px;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+.book-slot span {
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .book-dialog-row {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .book-mode {
+    align-self: flex-start;
+  }
+
+  .book-cal {
+    max-height: 42vh;
+  }
+}
+
+/* Grid children must be allowed to shrink, or the scrolling day chips widen the whole popup */
+.book-dialog-inner > * {
+  min-width: 0;
+}
+
+.book-dialog {
+  overflow-x: hidden;
+}
+
+/* ---------- Popup v3: day arrows + 2D grid with drag handle ---------- */
+.book-dialog {
+  width: min(620px, calc(100vw - 24px));
+}
+
+.book-dialog-nav {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.book-dialog-nav .book-dialog-days {
+  flex: 1;
+}
+
+.book-arrow {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.book-arrow:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-2);
+}
+
+.book-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.book-arrow svg,
+.book-dialog-close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.book-range {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.book-handle-icon {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--color-primary);
+  border-radius: 50%;
+  background: #ffffff;
+  vertical-align: -1px;
+}
+
+.book-grid-scroll {
+  position: relative;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overscroll-behavior: contain;
+}
+
+.book-grid-scroll.is-dragging {
+  cursor: ns-resize;
+  user-select: none;
+}
+
+.book-grid {
+  display: grid;
+  grid-template-columns: 48px repeat(var(--days), minmax(0, 1fr));
+  grid-auto-rows: 24px;
+}
+
+/* Sticky day header */
+.book-grid-corner,
+.book-grid-day {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 32px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.book-grid-day {
+  display: grid;
+  place-items: center;
+  border-left: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.book-grid-day.is-current {
+  color: var(--color-primary);
+}
+
+.book-grid-time {
+  padding: 3px 0 0 8px;
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.book-grid-time.is-hour {
+  border-top: 1px solid var(--color-border);
+}
+
+/* One square = 30 minutes */
+.book-cell {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-left: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.book-cell.is-hour {
+  border-top: 1px solid var(--color-border);
+}
+
+.book-cell:not(.is-hour) {
+  border-top: 1px dashed color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
+.book-cell:not(:disabled):not(.is-selected):hover {
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+.book-cell:disabled {
+  cursor: default;
+}
+
+.book-cell.is-off {
+  background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--color-border) 55%, transparent) 5px 6px);
+}
+
+.book-cell.is-booked {
+  background: color-mix(in srgb, var(--status-occupied) 18%, var(--color-surface));
+  color: var(--status-occupied);
+}
+
+.book-cell-label {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The selected block: solid blue with rounded ends */
+.book-cell.is-selected {
+  border-top-color: transparent;
+  background: var(--color-primary);
+  color: #ffffff;
+  box-shadow: inset 1px 0 0 var(--color-primary);
+}
+
+.book-cell.is-start {
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.book-cell.is-end {
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+
+/* Drag handle: round knob in the bottom-right corner of the selection */
+.book-handle {
+  position: absolute;
+  right: 4px;
+  bottom: -9px;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--color-primary);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+/* Bigger invisible hit area for fingers */
+.book-handle::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+
+.book-handle:hover,
+.book-grid-scroll.is-dragging .book-handle {
+  transform: scale(1.15);
+}
+
+@media (max-width: 600px) {
+  .book-grid-scroll {
+    max-height: 46vh;
+  }
+
+  .book-grid {
+    grid-template-columns: 42px repeat(var(--days), minmax(0, 1fr));
+    grid-auto-rows: 28px;
+  }
+}
+
+/* ---------- Selection as an outline (not a solid fill) + handle on the exact corner ---------- */
+.book-cell.is-selected {
+  --sel: var(--color-primary);
+  --w: 2px;
+  border-top-color: transparent;
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  color: var(--color-primary);
+  box-shadow: inset var(--w) 0 0 var(--sel), inset calc(var(--w) * -1) 0 0 var(--sel);
+}
+
+.book-cell.is-selected.is-start {
+  box-shadow: inset var(--w) 0 0 var(--sel), inset calc(var(--w) * -1) 0 0 var(--sel), inset 0 var(--w) 0 var(--sel);
+}
+
+.book-cell.is-selected.is-end {
+  box-shadow: inset var(--w) 0 0 var(--sel), inset calc(var(--w) * -1) 0 0 var(--sel), inset 0 calc(var(--w) * -1) 0 var(--sel);
+}
+
+.book-cell.is-selected.is-start.is-end {
+  box-shadow: inset 0 0 0 var(--w) var(--sel);
+}
+
+.book-cell.is-selected:hover {
+  background: color-mix(in srgb, var(--color-primary) 16%, var(--color-surface));
+}
+
+/* Handle centred on the selection's bottom-right corner */
+.book-handle {
+  right: -9px;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  border-width: 3px;
+}
+
+/* Room for the handle when the selection is in the last column or the last row */
+.book-grid {
+  padding: 0 10px 10px 0;
+}
+
+/* Length decided (after dragging): solid block, no handle */
+.book-cell.is-selected.is-confirmed,
+.book-cell.is-selected.is-confirmed:hover {
+  background: var(--color-primary);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* Smaller handle; the invisible ::after keeps it easy to grab with a finger */
+.book-handle {
+  right: -6px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+}
+
+.book-handle::after {
+  inset: -14px;
+}
+
+.book-handle-icon {
+  width: 9px;
+  height: 9px;
+}
+
+/* ---------- Calendar only: nav row + rounded event blocks ---------- */
+.book-dialog-nav {
+  margin-bottom: var(--space-3);
+}
+
+/* Blocks (bookings and your selection) are drawn by ::before, slightly inset with rounded ends */
+.book-cell.is-booked,
+.book-cell.is-selected,
+.book-cell.is-selected:hover,
+.book-cell.is-selected.is-confirmed,
+.book-cell.is-selected.is-confirmed:hover {
+  background: transparent;
+  box-shadow: none;
+}
+
+.book-cell.is-booked:not(.is-block-start),
+.book-cell.is-selected:not(.is-block-start) {
+  border-top-color: transparent;
+}
+
+.book-cell.is-booked::before,
+.book-cell.is-selected::before {
+  content: "";
+  position: absolute;
+  inset: 0 3px;
+  pointer-events: none;
+}
+
+.book-cell.is-block-start::before {
+  top: 2px;
+  border-top-left-radius: 7px;
+  border-top-right-radius: 7px;
+}
+
+.book-cell.is-block-end::before {
+  bottom: 2px;
+  border-bottom-left-radius: 7px;
+  border-bottom-right-radius: 7px;
+}
+
+/* Existing bookings */
+.book-cell.is-booked::before {
+  background: color-mix(in srgb, var(--status-occupied) 16%, var(--color-surface));
+  box-shadow: inset 3px 0 0 var(--status-occupied);
+}
+
+.book-cell.is-booked {
+  color: var(--status-occupied);
+}
+
+/* Your selection while choosing: outline */
+.book-cell.is-selected::before {
+  --sel: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  box-shadow: inset 2px 0 0 var(--sel), inset -2px 0 0 var(--sel);
+}
+
+.book-cell.is-selected.is-block-start::before {
+  box-shadow: inset 2px 0 0 var(--sel), inset -2px 0 0 var(--sel), inset 0 2px 0 var(--sel);
+}
+
+.book-cell.is-selected.is-block-end::before {
+  box-shadow: inset 2px 0 0 var(--sel), inset -2px 0 0 var(--sel), inset 0 -2px 0 var(--sel);
+}
+
+.book-cell.is-selected.is-block-start.is-block-end::before {
+  box-shadow: inset 0 0 0 2px var(--sel);
+}
+
+.book-cell.is-selected {
+  color: var(--color-primary);
+}
+
+/* Your selection once the length is set: solid */
+.book-cell.is-selected.is-confirmed::before {
+  background: var(--color-primary);
+  box-shadow: none;
+}
+
+.book-cell.is-selected.is-confirmed {
+  color: #ffffff;
+}
+
+/* Title + time range inside a block */
+.book-block-label {
+  position: absolute;
+  top: 5px;
+  left: 10px;
+  right: 6px;
+  z-index: 1;
+  display: grid;
+  gap: 1px;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.book-block-label strong {
+  font-weight: 700;
+}
+
+.book-block-label span {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.book-block-label.is-inline {
+  display: block;
+  top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Handle on the block's bottom-right corner (block is inset 3px left/right, 2px at the bottom) */
+.book-handle {
+  right: -3px;
+  bottom: -4px;
+}
+
+/* Let the block also cover the cell's 1px top border, so no gridline cuts through it */
+.book-cell.is-booked:not(.is-block-start)::before,
+.book-cell.is-selected:not(.is-block-start)::before {
+  top: -1px;
+}
+
+/* ---------- Phones: a full-screen page instead of a popup ---------- */
+.book-dialog-back {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .book-dialog,
+  .book-dialog[open] {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--color-bg);
+    animation-name: book-page-in;
+  }
+
+  .book-dialog::backdrop {
+    background: var(--color-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .book-dialog-inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 100%;
+    padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+
+  /* Back to the map instead of ✕ */
+  .book-dialog-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    align-self: flex-start;
+    margin-left: -6px;
+    padding: 6px 8px 6px 2px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-primary);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .book-dialog-back svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .book-dialog-head .book-dialog-close {
+    display: none;
+  }
+
+  .book-dialog-head h2 {
+    font-size: 1.7rem;
+  }
+
+  /* The calendar takes the free height; the Book button stays at the bottom */
+  [data-booking]:not([hidden]) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .book-grid-scroll {
+    flex: 1;
+    max-height: none;
+    min-height: 260px;
+    background: var(--color-surface);
+  }
+
+  .book-dialog-actions {
+    position: sticky;
+    bottom: 0;
+  }
+}
+
+@keyframes book-page-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+
+@media (max-width: 600px) {
+  /* Fixed page height: only the calendar scrolls, the Book button stays visible */
+  .book-dialog[open] {
+    overflow: hidden;
+  }
+
+  .book-dialog-inner {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .book-grid-scroll {
+    flex: 1 1 0;
+    min-height: 180px;
+  }
+
+  .book-dialog-actions {
+    margin-top: var(--space-3);
+  }
+
+  .book-dialog-hint {
+    margin-top: var(--space-2);
+  }
+}
+
+.book-dialog-back:focus:not(:focus-visible),
+.book-dialog-close:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Short room summary inside the booking popup ("Room details") */
+.book-details[hidden] {
+  display: none;
+}
+
+.book-details {
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  animation: book-details-in 0.18s var(--ease);
+}
+
+.book-details-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+}
+
+.book-details-list div {
+  min-width: 0;
+}
+
+.book-details-list .is-wide {
+  grid-column: 1 / -1;
+}
+
+.book-details-list dt {
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.book-details-list dd {
+  margin: 1px 0 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+@keyframes book-details-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 600px) {
+  .book-details-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+[data-booking] .book-details {
+  margin-top: var(--space-3);
+}
+
+/* Reserved blocks: solid red, white text, no side stripe */
+.book-cell.is-booked::before {
+  background: var(--status-occupied);
+  box-shadow: none;
+}
+
+.book-cell.is-booked {
+  color: #ffffff;
+}
+
+/* ---------- My bookings: clean cards (no side stripe), whole card clickable ---------- */
+.booking-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.booking-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.2s var(--ease), box-shadow 0.2s;
+}
+
+.booking-item:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+}
+
+.booking-item:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Calendar-style date tile */
+.booking-date {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 54px;
+  height: 58px;
+  border-radius: 12px;
+  background: var(--color-surface-2);
+  line-height: 1.1;
+}
+
+.booking-date span {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.booking-date strong {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.booking-main {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.booking-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.booking-room {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.booking-time {
+  font-size: 0.95rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.booking-hint {
+  font-size: 0.84rem;
+}
+
+/* Small status pill */
+.booking-state {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.booking-state--check-in-open { background: color-mix(in srgb, var(--status-booked) 16%, transparent); color: var(--status-booked); }
+.booking-state--checked-in    { background: color-mix(in srgb, var(--status-free) 14%, transparent); color: var(--status-free); }
+.booking-state--released      { background: color-mix(in srgb, var(--status-ghosted) 14%, transparent); color: var(--status-ghosted); }
+.booking-state--upcoming      { background: var(--color-primary-soft); color: var(--color-primary); }
+
+.booking-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+.booking-cancel {
+  color: var(--status-occupied);
+}
+
+.booking-cancel:hover {
+  border-color: var(--status-occupied);
+}
+
+/* Past bookings: quieter */
+.booking-list--history .booking-item {
+  padding: var(--space-3) var(--space-4);
+  background: transparent;
+}
+
+.booking-list--history .booking-item:not(:hover) .booking-date {
+  opacity: 0.7;
+}
+
+@media (max-width: 600px) {
+  .booking-item {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .booking-actions {
+    width: 100%;
+  }
+
+  .booking-actions .btn {
+    flex: 1;
+  }
+}
+
+/* ---------- "Are you sure?" dialog ---------- */
+.confirm-dialog {
+  width: min(400px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.confirm-dialog[open] {
+  animation: book-dialog-in 0.2s var(--ease);
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(9, 9, 11, 0.45);
+}
+
+.confirm-dialog-inner {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.confirm-dialog h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.confirm-dialog p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.btn--danger {
+  border-color: var(--status-occupied);
+  background: var(--status-occupied);
+  color: #ffffff;
+}
+
+.btn--danger:hover {
+  border-color: #b91c1c;
+  background: #b91c1c;
 }

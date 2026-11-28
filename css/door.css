@@ -247,3 +247,38 @@
   padding: 4px 0;
   border-top: 1px solid var(--color-border);
 }
+
+/* Live Velxio room sensor status (door screen controls) */
+.live-sensor {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: baseline;
+  margin: var(--space-3) 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  font-size: 0.85rem;
+}
+
+.live-sensor--on {
+  background: var(--status-free-bg);
+  border-color: color-mix(in srgb, var(--status-free) 40%, transparent);
+}
+
+.live-sensor-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-muted);
+}
+
+.live-sensor--on .live-sensor-dot {
+  background: var(--status-free);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-free) 25%, transparent);
+}
+
+.btn--toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -19,12 +19,19 @@ function parseHash(fallback) {
   return { path, query: Object.fromEntries(new URLSearchParams(queryString)) };
 }
 
-export function startRouter(outlet, { fallback, onRouteChange }) {
+export function startRouter(outlet, { fallback, onRouteChange, guard }) {
   let cleanup = null;
   let currentPath = null;
 
   function resolve() {
     const { path, query } = parseHash(fallback);
+
+    // A guard can send the visitor elsewhere first (e.g. to the login page).
+    const redirect = guard?.(path);
+    if (redirect && redirect !== path) {
+      location.replace(`#${redirect}`);
+      return;
+    }
 
     for (const route of routes) {
       const match = path.match(route.regex);

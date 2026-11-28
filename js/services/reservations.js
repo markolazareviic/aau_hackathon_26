@@ -20,15 +20,17 @@ import { addMinutes, atTime, ceilToMinutes, dateKey, floorToMinutes, formatTime,
  * Reservation shape:
  * { id, roomId, userId, title, start, end, status: 'active' | 'cancelled' | 'no-show',
  *   checkedInAt, checkInSource?: 'manual' | 'door' | 'sensor', releasedAt?, cancelledAt?,
- *   createdAt, source: 'seed' | 'user' }
+ *   createdAt, source: 'seed' | 'user' | 'demo' }
+ * 'seed' = sample bookings, 'demo' = the door-screen no-show demo. Neither belongs to a real person.
  */
 const RESERVATIONS_KEY = 'reservations';
 const SEED_DAY_KEY = 'seedDay';
 const MIN_QUICK_BOOK_MINUTES = 15;
 export const DEMO_OTHER_USER_ID = 'other-student';
 
+// Bookings for rooms that were removed from the campus model are dropped.
 function readAll() {
-  return load(RESERVATIONS_KEY, []);
+  return load(RESERVATIONS_KEY, []).filter((r) => getRoom(r.roomId));
 }
 
 function writeAll(list) {
@@ -108,7 +110,8 @@ export function getUserReservations(userId = getCurrentUser().id, at = now()) {
   return expireNoShows(at).filter((r) => r.userId === userId);
 }
 
-export function createReservation({ roomId, start, end, title, userId }, at = now()) {
+export function createReservation({ roomId, start, end, title, userId, source = 'user' }, at = now()) {
+  if (!userId && getCurrentUser().isDemo) return { ok: false, error: 'Please log in to book a room.' };
   const ownerId = userId ?? getCurrentUser().id;
   const list = expireNoShows(at);
   const error = validateBooking({ roomId, userId: ownerId, start, end }, list, at);
@@ -124,16 +127,26 @@ export function createReservation({ roomId, start, end, title, userId }, at = no
     status: 'active',
     checkedInAt: null,
     createdAt: at.toISOString(),
-    source: 'user',
+    source,
   };
   writeAll([...list, reservation]);
   return { ok: true, reservation };
+}
+
+/** Your own bookings, plus demo data – the same rule the database enforces. */
+export function canChange(reservation) {
+  const user = getCurrentUser();
+  if (user.isDemo) return false;
+  return reservation.userId === user.id || reservation.source === 'seed' || reservation.source === 'demo';
 }
 
 function updateReservation(id, at, check, apply) {
   const list = expireNoShows(at);
   const reservation = list.find((r) => r.id === id);
   if (!reservation) return { ok: false, error: 'Reservation not found.' };
+  if (!canChange(reservation)) {
+    return { ok: false, error: 'Only the person who booked this room can change it. The room sensor checks people in automatically.' };
+  }
 
   const error = check(reservation);
   if (error) return { ok: false, error };
@@ -168,7 +181,7 @@ export function checkIn(id, at = now(), source = 'manual') {
 }
 
 /**
- * One-tap booking from now ("Book now" / "Claim ghost room").
+ * One-tap booking from now ("Book now" / "Use now" at the door).
  * Ends after ~`minutes`, but never after the next booking, closing time or the max duration.
  */
 export function quickBook(roomId, { at = now(), minutes = 60, checkedIn = false, title = 'Booking' } = {}) {
@@ -205,25 +218,15 @@ export function startDemoNoShow(roomId, at = now()) {
   const list = expireNoShows(at);
   for (const r of list) {
     const clashes = overlaps(new Date(r.start), new Date(r.end), start, end);
-    if (r.status === 'active' && clashes && (r.roomId === roomId || r.userId === DEMO_OTHER_USER_ID)) {
+    // Only sample/demo bookings are cleared – never a real person's booking.
+    const isDemoData = r.source === 'seed' || r.source === 'demo';
+    if (isDemoData && r.status === 'active' && clashes && (r.roomId === roomId || r.userId === DEMO_OTHER_USER_ID)) {
       r.status = 'cancelled';
       r.cancelledAt = at.toISOString();
     }
   }
   writeAll(list);
 
-  return createReservation({ roomId, start, end, title: 'Study group', userId: DEMO_OTHER_USER_ID }, at);
+  return createReservation({ roomId, start, end, title: 'Study group', userId: DEMO_OTHER_USER_ID, source: 'demo' }, at);
 }
 
-/** Moves bookings made with the demo account to the user who just logged in. */
-export function reassignReservations(fromUserId, toUserId) {
-  const list = readAll();
-  let changed = false;
-  for (const r of list) {
-    if (r.userId === fromUserId) {
-      r.userId = toUserId;
-      changed = true;
-    }
-  }
-  if (changed) writeAll(list);
-}

@@ -1,4 +1,4 @@
-import { BOOKING_RULES, ROOM_STATUS, ROOM_TYPES } from '../config.js';
+import { BOOKING_RULES, FEATURES, ROOM_STATUS, ROOM_TYPES } from '../config.js';
 import { getBuilding, getFloor, getRoom } from '../data/campus.js';
 import { floorPlanSVG } from '../components/floorPlan.js';
 import { realityModel, realityPanel } from '../components/reality.js';
@@ -68,7 +68,7 @@ function bookingFormHTML() {
       <div class="notice" role="note">
         <strong>Note:</strong>
         <span>Your reservation is cancelled automatically if the room stays empty (no check-in)
-        for ${BOOKING_RULES.noShowGraceMinutes} minutes after the scheduled start.
+        for ${BOOKING_RULES.noShowGraceLabel} after the scheduled start.
         Check-in opens ${BOOKING_RULES.checkInOpensMinutesBefore} minutes before. The room sensor checks you in automatically.</span>
       </div>
     </form>`;
@@ -96,7 +96,9 @@ export function renderRoomView(container, { params, query }) {
   };
 
   root.innerHTML = `
-    <a class="back-link" href="#/map?b=${building.code}&f=${floor.level}">← Map</a>
+    ${query.from === 'book'
+      ? '<a class="back-link" href="#/book">← Choose another room</a>'
+      : `<a class="back-link" href="#/map?b=${building.code}&f=${floor.level}">← Map</a>`}
 
     <div class="page-header">
       <div>
@@ -146,7 +148,7 @@ export function renderRoomView(container, { params, query }) {
           </dl>
         </section>
 
-        <section class="card" aria-labelledby="found-title">
+        <section class="card" aria-labelledby="found-title"${FEATURES.lostAndFound ? '' : ' hidden'}>
           <h2 class="card-title" id="found-title">Report a found item</h2>
           <form class="found-form" data-found-form novalidate>
             <label class="field">
@@ -248,16 +250,14 @@ export function renderRoomView(container, { params, query }) {
   function renderNow(info, at) {
     const model = realityModel(info, readSensors(room, info, at), at);
     let action = '';
-    if (room.bookable && info.status === 'ghosted') {
-      action = '<button type="button" class="btn btn--ghosted" data-action="claim">Claim this room now</button>';
-    } else if (room.bookable && info.status === 'free') {
+    if (room.bookable && info.status === 'free') {
       const until = freeUntil(room.id, at, getRoomReservationsForDay(room.id, at, at));
       if ((until - at) / 60_000 >= BOOKING_RULES.slotMinutes) {
         action = `<button type="button" class="btn" data-action="book-now">Book now · free until ${formatTime(until)}</button>`;
       }
     }
 
-    const nearest = info.status === 'booked' || info.status === 'occupied' ? nearestFreeRooms(room.id, at, 3) : [];
+    const nearest = info.status === 'booked' ? nearestFreeRooms(room.id, at, 3) : [];
     const nearestHtml = nearest.length
       ? `<div class="nearest">
            <h3>Nearest free rooms</h3>
@@ -346,9 +346,9 @@ export function renderRoomView(container, { params, query }) {
       result = checkIn(id);
       message = 'Checked in. Enjoy the room!';
     } else {
-      result = quickBook(room.id, { title: action === 'claim' ? 'Claimed ghost room' : 'Booking' });
+      result = quickBook(room.id, { title: 'Booking' });
       message = result.ok && `${room.label} is yours until ${formatTime(new Date(result.reservation.end))}. ` +
-        `Check in within ${BOOKING_RULES.noShowGraceMinutes} min.`;
+        `Check in within ${BOOKING_RULES.noShowGraceLabel}.`;
     }
     showToast(result.ok ? message : result.error, result.ok ? 'success' : 'error');
     notifyLive();

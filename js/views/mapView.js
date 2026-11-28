@@ -1,8 +1,7 @@
-import { BOOKING_RULES, STATUS_ORDER } from '../config.js';
+import { BOOKING_RULES, FEATURES, STATUS_ORDER } from '../config.js';
 import { BUILDINGS, getBuilding } from '../data/campus.js';
-import { campusOverviewSVG } from '../components/campusOverview.js';
+import { openBookingDialog } from '../components/bookingDialog.js';
 import { floorPlanSVG } from '../components/floorPlan.js';
-import { roomCard } from '../components/roomCard.js';
 import { statusLegend } from '../components/status.js';
 import { now } from '../services/clock.js';
 import { onLiveUpdate } from '../services/live.js';
@@ -19,6 +18,24 @@ function resolveSelection(query) {
   return { building, floor };
 }
 
+function buildingTab(b, selected, statusIndex) {
+  const rooms = b.floors.flatMap((f) => f.rooms);
+  const counts = countStatuses(rooms, statusIndex);
+  const available = counts.free + counts.ghosted;
+  const bar = STATUS_ORDER.filter((s) => counts[s])
+    .map((s) => `<i class="bar-${s}" style="flex:${counts[s]}"></i>`)
+    .join('');
+  return `
+    <a class="map-building${selected ? ' is-selected' : ''}" href="#/map?b=${b.code}" aria-current="${selected}">
+      <span class="map-building-code">${esc(b.code)}</span>
+      <span class="map-building-text">
+        <strong>${esc(b.description.split(' · ')[0])}</strong>
+        <span>${available} of ${rooms.length} free</span>
+      </span>
+      <span class="map-building-bar" aria-hidden="true">${bar}</span>
+    </a>`;
+}
+
 export function renderMapView(container, { query }) {
   const { building, floor } = resolveSelection(query);
   const root = createViewRoot(container, 'view view-map');
@@ -26,80 +43,62 @@ export function renderMapView(container, { query }) {
   root.innerHTML = `
     <div class="page-header">
       <div>
-        <h1>Campus overview</h1>
-        <p class="muted">Live room status · updated <span data-updated></span></p>
+        <h1>Campus map</h1>
+        <p class="muted"><span class="live-dot" aria-hidden="true"></span>Live · <span data-updated></span></p>
       </div>
     </div>
 
-    <div class="map-layout">
-      <section class="card" aria-labelledby="campus-title">
-        <h2 class="card-title" id="campus-title">Campus</h2>
-        <div data-campus></div>
-        <p class="muted card-footnote">Select a building to see its floor plan. Simulated layout.</p>
-      </section>
+    <nav class="map-buildings" aria-label="Building" data-buildings${BUILDINGS.length > 1 ? '' : ' hidden'}></nav>
 
-      <section class="card" aria-labelledby="floor-title">
-        <div class="floor-toolbar">
-          <div class="chip-group" role="group" aria-label="Building">
-            ${BUILDINGS.map((b) => `
-              <a class="chip" href="#/map?b=${b.code}" aria-current="${b === building}" title="${esc(b.name)}">
-                ${esc(b.code)} · ${esc(b.name)}
-              </a>`).join('')}
-          </div>
-          <div class="segmented" role="group" aria-label="Floor">
+    <section class="card map-card" aria-labelledby="floor-title">
+      <div class="map-card-head">
+        <h2 id="floor-title">${esc(building.name)}</h2>
+        ${building.floors.length > 1 ? `
+          <div class="map-floors" role="group" aria-label="Floor">
             ${building.floors.map((f) => `
-              <a href="#/map?b=${building.code}&f=${f.level}" aria-current="${f === floor}" title="${esc(f.label)}">
-                ${esc(f.shortLabel)}
-              </a>`).join('')}
-          </div>
-        </div>
-
-        <h2 class="card-title" id="floor-title">${esc(building.name)} · ${esc(floor.label)}</h2>
-        <div class="legend" data-legend></div>
-        <div class="floorplan-scroll" data-floorplan></div>
-      </section>
-    </div>
-
-    <div class="notice section" role="note">
-      <strong>Ghosted rooms:</strong>
-      <span>
-        A booking is cancelled automatically if nobody checks in within
-        ${BOOKING_RULES.noShowGraceMinutes} minutes of its start. The room is then shown as
-        <em>ghosted</em> and is free to use.
-      </span>
-    </div>
-
-    <section class="section" aria-labelledby="rooms-title">
-      <h2 id="rooms-title">Rooms on this floor</h2>
-      <div class="room-list" data-room-list></div>
+              <a href="#/map?b=${building.code}&f=${f.level}" aria-current="${f === floor}">${esc(f.label)}</a>`).join('')}
+          </div>` : `<span class="muted">${esc(floor.label)}</span>`}
+      </div>
+      <div class="legend" data-legend></div>
+      <div class="floorplan-scroll" data-floorplan></div>
+      <p class="map-tip muted">
+        Tap a room to see it and book it. <strong>Ghosted</strong> means nobody checked in within
+        ${BOOKING_RULES.noShowGraceLabel} – the room is free to use.
+        ${FEATURES.lostAndFound ? `<span class="map-lost-swatch" aria-hidden="true"></span> A pink ring marks a room where
+        found items were reported (hover for details, see <a href="#/lost">Lost &amp; found</a>).` : ''}
+      </p>
     </section>`;
 
   const el = {
     updated: root.querySelector('[data-updated]'),
-    campus: root.querySelector('[data-campus]'),
+    buildings: root.querySelector('[data-buildings]'),
     legend: root.querySelector('[data-legend]'),
     floorplan: root.querySelector('[data-floorplan]'),
-    roomList: root.querySelector('[data-room-list]'),
   };
 
   function update() {
     const at = now();
     const statusIndex = buildStatusIndex(at);
-    const visibleRooms = floor.rooms.filter((r) => visibleStatuses.has(statusIndex.get(r.id).status));
 
     setHTML(el.updated, formatTime(at));
-    setHTML(el.campus, campusOverviewSVG(BUILDINGS, statusIndex, building.code));
+    setHTML(el.buildings, BUILDINGS.map((b) => buildingTab(b, b === building, statusIndex)).join(''));
     setHTML(el.legend, statusLegend(countStatuses(floor.rooms, statusIndex), visibleStatuses));
     setHTML(el.floorplan, floorPlanSVG(floor, statusIndex, {
       visibleStatuses,
       title: `${building.name}, ${floor.label}`,
     }));
-    setHTML(el.roomList, visibleRooms.length
-      ? visibleRooms.map((room) => roomCard(room, statusIndex.get(room.id))).join('')
-      : '<p class="empty-state">No rooms match the selected statuses.</p>');
   }
 
   root.addEventListener('click', (event) => {
+    // Tapping a room (on the plan or in the list) opens the booking popup instead of the room page.
+    const roomLink = event.target.closest('a.fp-room, a.room-card');
+    if (roomLink) {
+      event.preventDefault();
+      const id = decodeURIComponent(roomLink.getAttribute('href').replace('#/room/', ''));
+      openBookingDialog(id);
+      return;
+    }
+
     const toggle = event.target.closest('[data-toggle-status]');
     if (!toggle) return;
     const status = toggle.dataset.toggleStatus;

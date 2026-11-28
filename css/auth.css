@@ -1,0 +1,319 @@
+/* Login: quiet brand panel on the left, form on the right; form only on phones */
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.auth-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px;
+  border-right: 1px solid #27272a;
+  background: #09090b;
+  color: #fafafa;
+}
+
+.auth-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.auth-hero-body h2 {
+  max-width: 440px;
+  margin-bottom: 32px;
+  font-size: clamp(1.9rem, 3vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.auth-hero-body h2 em {
+  color: #a1a1aa;
+  font-style: normal;
+}
+
+.auth-features {
+  display: grid;
+  gap: 20px;
+  max-width: 400px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-features li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding-left: 30px;
+  font-size: 0.95rem;
+}
+
+/* Check mark */
+.auth-features li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fafafa' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center / 11px no-repeat,
+    #27272a;
+}
+
+.auth-features strong {
+  font-weight: 500;
+}
+
+.auth-features span {
+  color: #a1a1aa;
+  font-size: 0.9rem;
+}
+
+.auth-hero-foot {
+  margin: 0;
+  color: #71717a;
+  font-size: 0.84rem;
+}
+
+.auth-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  background: var(--color-bg);
+}
+
+.auth-panel-inner {
+  width: 100%;
+  max-width: 380px;
+}
+
+.auth-panel h1 {
+  margin-bottom: 6px;
+  font-size: 1.7rem;
+  letter-spacing: -0.03em;
+}
+
+.auth-panel > .auth-panel-inner > .muted {
+  font-size: 0.92rem;
+}
+
+.auth-form {
+  display: grid;
+  gap: 4px;
+  margin-top: 24px;
+}
+
+.auth-form .field input {
+  min-height: 44px;
+}
+
+.auth-logo--mobile {
+  display: none;
+  margin-bottom: 32px;
+}
+
+.auth-back {
+  margin-bottom: 20px;
+  padding: 0;
+  color: var(--color-muted);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.btn--lg {
+  min-height: 44px;
+  padding: 10px 20px;
+  font-size: 0.95rem;
+}
+
+.view-login .notice {
+  margin-top: 16px;
+}
+
+.view-login .code-input {
+  font-size: 1.3rem;
+  letter-spacing: 0.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Account page (logged in) */
+.auth-account {
+  max-width: 480px;
+}
+
+.auth-account-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .auth-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-hero {
+    display: none;
+  }
+
+  .auth-logo--mobile {
+    display: inline-flex;
+  }
+
+  .auth-panel {
+    align-items: flex-start;
+    padding-top: 64px;
+  }
+}
+
+.auth-small {
+  font-size: 0.85rem;
+}
+
+.auth-code {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.auth-code summary {
+  width: fit-content;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.auth-code summary:hover {
+  color: var(--color-text);
+}
+
+/* 6-digit code boxes */
+.otp {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-bottom: var(--space-3);
+}
+
+.otp-digit {
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--color-primary);
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s var(--ease);
+}
+
+.otp-digit:hover {
+  border-color: var(--color-border-strong);
+}
+
+.otp-digit:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.otp.has-error .otp-digit {
+  border-color: var(--status-occupied);
+  animation: otp-shake 0.35s var(--ease);
+}
+
+@keyframes otp-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.auth-resend {
+  margin-top: 4px;
+}
+
+.auth-resend:disabled {
+  color: var(--color-muted);
+  cursor: default;
+  text-decoration: none;
+}
+
+@media (max-width: 380px) {
+  .otp { gap: 6px; }
+  .otp-digit { height: 50px; font-size: 1.3rem; }
+}
+
+/* Light mode: an all-white login – both halves white, split by a hairline, dark text */
+:root[data-theme="light"] .auth-hero {
+  border-right-color: var(--color-border);
+  background: #ffffff;
+  color: var(--color-text);
+}
+
+:root[data-theme="light"] .auth-hero-body h2 em,
+:root[data-theme="light"] .auth-features span {
+  color: var(--color-muted);
+}
+
+:root[data-theme="light"] .auth-hero-foot {
+  color: #a1a1aa;
+}
+
+:root[data-theme="light"] .auth-features li::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318181b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center / 11px no-repeat,
+    #f4f4f5;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+:root[data-theme="light"] .auth-panel {
+  background: #ffffff;
+}

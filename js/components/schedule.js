@@ -6,12 +6,11 @@ const SLOT_LABELS = {
   free: 'Free',
   past: 'Past',
   mine: 'Yours',
-  booked: 'Booked',
-  occupied: 'In use',
+  booked: 'Reserved',
   ghosted: 'Released',
 };
 
-const LEGEND = ['free', 'booked', 'occupied', 'ghosted', 'mine', 'past'];
+const LEGEND = ['free', 'booked', 'ghosted', 'mine', 'past'];
 
 function slotInfo(slot, dayReservations, at, userId) {
   const hits = dayReservations.filter(
@@ -23,7 +22,6 @@ function slotInfo(slot, dayReservations, at, userId) {
   if (active) {
     let state = 'booked';
     if (active.userId === userId) state = 'mine';
-    else if (active.checkedInAt) state = 'occupied';
     return { state, reservation: active, bookable: false, isPast };
   }
 

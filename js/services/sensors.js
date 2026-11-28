@@ -18,16 +18,27 @@ function hash(text) {
   return h;
 }
 
-/** { [roomId]: { present: boolean, since: ISO } } */
+/** { [roomId]: { present: boolean, since: ISO, source?: 'sensor' } } (no source = door-screen buttons) */
 export function getPresenceOverrides() {
   return load(KEY, {});
 }
 
-export function setPresence(roomId, present, at) {
+/**
+ * source: 'board' = manual door-screen buttons, 'sensor' = live Velxio sensor.
+ * `since` only moves when presence actually flips. Returns true when something changed.
+ */
+export function setPresence(roomId, present, at, source = 'board') {
   const all = getPresenceOverrides();
-  if (all[roomId]?.present === present) return;
-  all[roomId] = { present, since: at.toISOString() };
+  const current = all[roomId];
+  const sameSource = (current?.source ?? 'board') === source;
+  if (current?.present === present && sameSource) return false;
+  all[roomId] = {
+    present,
+    since: current?.present === present ? current.since : at.toISOString(),
+    ...(source !== 'board' && { source }),
+  };
   save(KEY, all);
+  return true;
 }
 
 export function clearPresence(roomId) {
@@ -41,7 +52,7 @@ export function airLabel(co2) {
   return AIR.find((level) => co2 <= level.max).label;
 }
 
-/** @returns {{ present: boolean, since: Date|null, co2: number, source: 'board' | 'schedule' }} */
+/** @returns {{ present: boolean, since: Date|null, co2: number, source: 'sensor' | 'board' | 'schedule' }} */
 export function readSensors(room, info, at) {
   const override = getPresenceOverrides()[room.id];
   let present = false;
@@ -50,7 +61,7 @@ export function readSensors(room, info, at) {
   if (override) {
     present = override.present;
     since = new Date(override.since);
-  } else if (info.status === 'occupied') {
+  } else if (info.status === 'booked' && info.checkedIn) {
     present = true;
     since = new Date(info.reservation.checkedInAt);
   } else if (info.reservation) {
@@ -61,5 +72,5 @@ export function readSensors(room, info, at) {
   const baseline = 420 + (hash(room.id) % 60);
   const co2 = Math.round(present ? baseline + Math.min(700, minutes * 35) : baseline);
 
-  return { present, since, co2, source: override ? 'board' : 'schedule' };
+  return { present, since, co2, source: override ? (override.source === 'sensor' ? 'sensor' : 'board') : 'schedule' };
 }

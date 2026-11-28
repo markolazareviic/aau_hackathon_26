@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Occupancy Link Test</title>
+<style>
+  :root { --bg:#fafafa; --fg:#1d1d1f; --muted:#6b7280; --card:#fff; --line:#e5e7eb;
+          --occ:#b45309; --empty:#047857; --unk:#6b7280; --ghost:#7c3aed; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+          --bg:#111214; --fg:#e8e8ea; --muted:#9ca3af; --card:#1b1c1f; --line:#2c2d31; } }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p.sub { color:var(--muted); margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:baseline; }
+  .badge { font-weight:600; padding:2px 10px; border-radius:999px; color:#fff; }
+  .OCCUPIED { background:var(--occ); } .EMPTY { background:var(--empty); } .UNKNOWN, .none { background:var(--unk); }
+  .ghosted { background:var(--ghost); } .reserved { background:#2563eb; }
+  label { color:var(--muted); font-size:13px; }
+  input { width:70px; }
+  pre { white-space:pre-wrap; word-break:break-all; font-size:12px; color:var(--muted); margin:8px 0 0; max-height:220px; overflow:auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Occupancy link test</h1>
+  <p class="sub">Shows what the booking site receives from the Velxio room sensor. Broker: <span id="conn">connecting…</span></p>
+
+  <div class="card">
+    <div class="row">
+      <strong>Test booking</strong>
+      <label>started <input id="ago" type="number" value="15" min="0"> min ago</label>
+      <label>grace <input id="grace" type="number" value="0" min="0"> min</label>
+      <label>empty for <input id="emptyFor" type="number" value="0" min="0"> min</label>
+    </div>
+  </div>
+
+  <div id="rooms"><div class="card">Waiting for a message from the sensor… (start the Velxio simulation)</div></div>
+</main>
+
+<script type="module">
+  import { connectOccupancy, isGhosted, isTrusted } from "./occupancy-client.js";
+
+  const params = new URLSearchParams(location.search);
+  const occ = connectOccupancy({
+    topicPrefix: params.get("prefix") || "velxio-occ-8z0q91ri",
+    devices: { "xiao-esp32s3-room-01": "room-101" },
+    onChange: () => render(),
+    onConnection: (up) => { document.getElementById("conn").textContent = up ? "connected" : "disconnected"; },
+  });
+
+  const min = (id) => (+document.getElementById(id).value || 0) * 60000;
+  function render() {
+    const now = Date.now();
+    const list = [...occ.rooms()];
+    if (!list.length) return;
+    const opt = { ...occ.options, graceMs: min("grace"), emptyForMs: min("emptyFor") };
+    const booking = { start: now - min("ago"), end: now + 60 * 60000 };
+    document.getElementById("rooms").innerHTML = list.map(([id, s]) => {
+      const ghost = isGhosted(booking, s, now, opt);
+      const trusted = isTrusted(s, now, opt);
+      const age = s.lastSeen ? ((now - s.lastSeen) / 1000).toFixed(0) + " s ago" : "never";
+      const inState = s.stateSince ? ((now - s.stateSince) / 1000).toFixed(0) + " s" : "–";
+      return `<div class="card">
+        <div class="row">
+          <strong>${id}</strong>
+          <span class="badge ${s.state || "none"}">${s.state || "no data"}</span>
+          <span class="badge ${ghost ? "ghosted" : "reserved"}">${ghost ? "GHOSTED – bookable" : "reserved"}</span>
+        </div>
+        <div class="row" style="margin-top:6px;color:var(--muted);font-size:13px">
+          <span>device ${s.deviceId}</span><span>status ${s.online === null ? "?" : s.online ? "online" : "offline"}</span>
+          <span>last message ${age}</span><span>in state ${inState}</span>
+          <span>${trusted ? "trusted" : "not trusted (stale, offline or cached only)"}</span>
+        </div>
+        <pre>${s.raw ? JSON.stringify(s.raw) : ""}</pre>
+      </div>`;
+    }).join("");
+  }
+  document.querySelectorAll("input").forEach((i) => i.addEventListener("input", render));
+</script>
+</body>
+</html>

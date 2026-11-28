@@ -1,40 +1,5 @@
 /* Header extras, demo banner, Find page, room "Right now", Lost & found, login */
 
-/* Account link in the header (stays in the header on mobile) */
-.account-link {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  color: var(--header-text);
-  text-decoration: none;
-  white-space: nowrap;
-  opacity: 0.9;
-}
-
-.account-link:hover,
-.account-link.is-active {
-  background: rgba(255, 255, 255, 0.18);
-  opacity: 1;
-}
-
-@media (max-width: 720px) {
-  .account-link {
-    margin-left: auto;
-  }
-
-  .theme-toggle {
-    margin-left: 0;
-  }
-
-  .main-nav a span {
-    font-size: 0.66rem;
-    text-align: center;
-    line-height: 1.1;
-  }
-}
-
 /* Demo clock banner */
 .demo-clock-banner {
   display: flex;
@@ -57,7 +22,11 @@
   border: 0;
   background: none;
   color: var(--color-primary);
-  font-weight: 600;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.link-button:hover {
   text-decoration: underline;
 }
 
@@ -85,9 +54,9 @@
 }
 
 .btn--toggle[aria-pressed="true"] {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-primary-contrast);
+  background: var(--color-primary-soft);
+  border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+  color: var(--color-primary);
 }
 
 .btn--block {
@@ -154,67 +123,276 @@
   }
 }
 
-/* Find results */
-.find-results {
+/* Find: header with location, chip filters, compact result grid */
+.find-header {
+  align-items: flex-end;
+}
+
+.find-location-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.find-location-btn:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.find-location-btn strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.find-location-btn svg,
+.btn--icon svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.find-location .location-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.find-location .location-edit select {
+  width: auto;
+  min-height: 34px;
+}
+
+.find-filters {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+}
+
+.find-filter-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.find-filter-label {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-surface);
+}
+
+.chip[data-chip],
+.chip[data-equipment],
+.chip[data-accessible] {
+  min-height: 30px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.find-more {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
+.find-more[open] {
   display: grid;
   gap: var(--space-3);
 }
 
+.find-more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.find-more summary:hover {
+  color: var(--color-text);
+}
+
+.find-more-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.find-clear {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.find-clear:hover {
+  text-decoration: underline;
+}
+
+.find-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3);
+}
+
+.find-results > .empty-state {
+  grid-column: 1 / -1;
+}
+
 .find-card {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-4);
   border: 1px solid var(--color-border);
-  border-left: 5px solid var(--status-free);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background: var(--color-surface);
-  box-shadow: var(--shadow);
+  transition: border-color 0.15s;
+}
+
+.find-card:hover {
+  border-color: var(--color-border-strong);
 }
 
 .find-card--ghost {
-  border-left-color: var(--status-ghosted);
+  border-color: color-mix(in srgb, var(--status-ghosted) 35%, var(--color-border));
 }
 
-.find-card-main {
-  flex: 1 1 260px;
-  min-width: 0;
-}
-
-.find-card-head {
+.find-card-top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
 }
 
 .find-card-title {
-  font-size: 1.15rem;
-  font-weight: 700;
+  color: var(--color-text);
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 
-.find-card-facts {
+.find-card-title:hover {
+  color: var(--color-primary);
+}
+
+.find-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--status-free);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.find-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.find-status--ghosted {
+  color: var(--status-ghosted);
+}
+
+.find-card-meta {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+}
+
+.find-card-bottom {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px var(--space-4);
-  margin-top: 2px;
-  font-size: 0.9rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.find-card-facts {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .find-card-actions {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.find-walkin {
+  color: var(--status-ghosted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.btn--small {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+
+.btn--icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
 }
 
 @media (max-width: 600px) {
-  .find-card-actions {
-    width: 100%;
+  .find-filters {
+    padding: var(--space-4);
   }
 
-  .find-card-actions .btn {
-    flex: 1;
+  .find-filter-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .find-results {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -361,4 +539,74 @@
   font-size: 1.4rem !important;
   letter-spacing: 6px;
   text-align: center;
+}
+
+/* Find: "Use my location" */
+.find-location-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.find-location-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.find-location-link:hover {
+  color: var(--color-text);
+}
+
+.btn .btn-icon {
+  display: inline-flex;
+  margin-right: 6px;
+}
+
+.btn .btn-icon svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.find-geo-notice {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+  border-radius: var(--radius);
+  background: var(--color-primary-soft);
+  font-size: 0.9rem;
+}
+
+.find-geo-notice[hidden] {
+  display: none;
+}
+
+.find-geo-notice p {
+  margin: 0;
+}
+
+.find-geo-notice .chip {
+  min-height: 30px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .find-location-row {
+    justify-content: flex-start;
+  }
 }
