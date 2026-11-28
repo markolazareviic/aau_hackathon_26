@@ -1,5 +1,6 @@
 import { initDemoClockBanner } from './components/demoClockBanner.js';
 import { addRoute, startRouter } from './router.js';
+import { initCloudSync } from './services/cloudSync.js';
 import { onLiveUpdate } from './services/live.js';
 import { getCurrentUser } from './services/session.js';
 import { initThemeToggle } from './services/theme.js';
@@ -52,3 +53,4 @@ initDemoClockBanner(document.querySelector('[data-demo-clock]'));
 updateAccountLink();
 onLiveUpdate(updateAccountLink);
 startRouter(document.getElementById('app'), { fallback: '/find', onRouteChange: highlightNav });
+initCloudSync();
