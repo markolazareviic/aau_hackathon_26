@@ -1,0 +1,311 @@
+/* Room page layout, day tabs, slot schedule, reservation cards, found items, toasts */
+
+.room-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.room-layout .card + .card,
+.room-main > .card + .card,
+.room-side > .card + .card {
+  margin-top: var(--space-4);
+}
+
+.room-main,
+.room-side {
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .room-layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+.info-grid--compact {
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.info-grid--compact .info-wide {
+  grid-column: 1 / -1;
+}
+
+/* Day tabs: horizontally scrollable on small screens */
+.day-tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.day-tab {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  min-width: 72px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  line-height: 1.2;
+}
+
+.day-tab-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.day-tab-date {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.day-tab[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.day-tab[aria-pressed="true"] .day-tab-date {
+  color: inherit;
+  opacity: 0.85;
+}
+
+/* Slot schedule */
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+}
+
+.slot {
+  --slot-color: var(--color-border);
+  --slot-bg: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--slot-color);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--slot-bg);
+  color: var(--color-text);
+  text-align: left;
+  line-height: 1.25;
+}
+
+.slot:disabled {
+  cursor: default;
+}
+
+.slot:not(:disabled):hover {
+  filter: brightness(0.95);
+  border-color: var(--color-primary);
+}
+
+.slot-time {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.slot-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.slot--free     { --slot-color: var(--status-free);     --slot-bg: var(--color-surface); }
+.slot--booked   { --slot-color: var(--status-booked);   --slot-bg: var(--status-booked-bg); }
+.slot--occupied { --slot-color: var(--status-occupied); --slot-bg: var(--status-occupied-bg); }
+.slot--ghosted  { --slot-color: var(--status-ghosted);  --slot-bg: var(--status-ghosted-bg); }
+.slot--mine     { --slot-color: var(--color-primary);   --slot-bg: var(--color-primary-soft); }
+.slot--past     { --slot-color: var(--color-border);    --slot-bg: var(--color-bg); }
+
+.slot.is-past {
+  opacity: 0.55;
+}
+
+.slot.is-now {
+  box-shadow: 0 0 0 2px var(--color-text);
+}
+
+.slot.is-selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.slot.is-selected .slot-label {
+  color: inherit;
+}
+
+.slot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+
+.slot-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.slot-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--slot-color);
+  border-left-width: 4px;
+  border-radius: 3px;
+  background: var(--slot-bg);
+}
+
+/* Reservation cards */
+.reservation-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.reservation-card {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--res-accent, var(--color-border));
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.reservation-card--upcoming      { --res-accent: var(--color-primary); }
+.reservation-card--check-in-open { --res-accent: var(--status-booked); }
+.reservation-card--checked-in    { --res-accent: var(--status-free); }
+.reservation-card--released      { --res-accent: var(--status-ghosted); }
+.reservation-card--completed,
+.reservation-card--cancelled     { --res-accent: var(--color-border); opacity: 0.8; }
+
+.reservation-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.reservation-when {
+  display: flex;
+  flex-direction: column;
+}
+
+.reservation-room-line {
+  margin-top: var(--space-1);
+  font-size: 0.9rem;
+}
+
+.reservation-room {
+  margin-right: var(--space-2);
+  font-weight: 700;
+}
+
+.reservation-hint {
+  margin: var(--space-2) 0 0;
+  font-size: 0.88rem;
+}
+
+.reservation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.badge--info    { color: var(--color-primary);  background: var(--color-primary-soft); }
+.badge--neutral { color: var(--color-muted);    background: var(--color-bg); }
+
+.btn--danger-ghost {
+  background: transparent;
+  color: var(--status-occupied);
+  border-color: var(--status-occupied);
+}
+
+/* Found items */
+.found-list-title {
+  margin-top: var(--space-4);
+  font-size: 0.9rem;
+}
+
+.found-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.found-list li {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+
+.found-list .muted {
+  font-size: 0.8rem;
+}
+
+/* Toasts */
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(92vw, 420px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-bg);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  font-size: 0.92rem;
+  font-weight: 500;
+  animation: toast-in 0.2s ease-out;
+}
+
+.toast--success { border-left: 5px solid var(--status-free); }
+.toast--error   { border-left: 5px solid var(--status-occupied); }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (max-width: 720px) {
+  .toast-region {
+    bottom: calc(var(--tabbar-h) + var(--space-3) + env(safe-area-inset-bottom));
+  }
+
+  .slot-grid {
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}

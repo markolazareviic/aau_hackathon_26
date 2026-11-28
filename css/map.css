@@ -1,0 +1,176 @@
+/* Campus overview + floor plan (SVG) */
+
+.map-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 960px) {
+  .map-layout {
+    grid-template-columns: 340px 1fr;
+    align-items: start;
+  }
+}
+
+.map-layout > .card {
+  margin-top: 0;
+  min-width: 0;
+}
+
+.floor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+/* Campus overview */
+.campus-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.campus-ground {
+  fill: var(--map-ground);
+}
+
+.campus-path {
+  stroke: var(--map-path);
+  stroke-width: 10;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.campus-building rect.campus-building-shape {
+  fill: var(--color-surface);
+  stroke: var(--plan-wall);
+  stroke-width: 2;
+  transition: fill 0.15s;
+}
+
+.campus-building:hover rect.campus-building-shape {
+  fill: var(--color-primary-soft);
+}
+
+.campus-building.is-selected rect.campus-building-shape {
+  fill: var(--color-primary-soft);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+}
+
+.campus-building text {
+  font-family: var(--font);
+  fill: var(--color-text);
+  pointer-events: none;
+}
+
+.campus-building .campus-code {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.campus-building .campus-meta {
+  font-size: 14px;
+  fill: var(--color-muted);
+}
+
+.status-bar-free     { fill: var(--status-free); }
+.status-bar-booked   { fill: var(--status-booked); }
+.status-bar-occupied { fill: var(--status-occupied); }
+.status-bar-ghosted  { fill: var(--status-ghosted); }
+
+/* Floor plan */
+.floorplan-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.floorplan-svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  height: auto;
+}
+
+.fp-outline {
+  fill: var(--plan-floor);
+  stroke: var(--plan-wall);
+  stroke-width: 4;
+}
+
+.fp-corridor {
+  fill: var(--plan-corridor);
+}
+
+.fp-corridor-label {
+  font-size: 13px;
+  fill: var(--plan-corridor-text);
+  letter-spacing: 6px;
+  text-transform: uppercase;
+}
+
+.fp-facility rect {
+  fill: var(--plan-facility);
+  stroke: var(--plan-floor);
+  stroke-width: 3;
+}
+
+.fp-facility text {
+  font-size: 13px;
+  fill: var(--color-muted);
+}
+
+.fp-room rect {
+  fill: var(--room-bg);
+  stroke: var(--room-color);
+  stroke-width: 2.5;
+  transition: opacity 0.15s, filter 0.15s;
+}
+
+.fp-room:hover rect,
+.fp-room:focus-visible rect {
+  filter: brightness(0.93);
+  stroke-width: 4;
+}
+
+.fp-room:focus-visible {
+  outline: none;
+}
+
+.fp-room text {
+  pointer-events: none;
+  fill: var(--color-text);
+}
+
+.fp-room .fp-room-code {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.fp-room .fp-room-meta {
+  font-size: 13px;
+  fill: var(--color-muted);
+}
+
+.fp-room--free     { --room-color: var(--status-free);     --room-bg: var(--status-free-bg); }
+.fp-room--booked   { --room-color: var(--status-booked);   --room-bg: var(--status-booked-bg); }
+.fp-room--occupied { --room-color: var(--status-occupied); --room-bg: var(--status-occupied-bg); }
+.fp-room--ghosted  { --room-color: var(--status-ghosted);  --room-bg: var(--status-ghosted-bg); }
+
+.fp-room.is-dimmed {
+  opacity: 0.2;
+}
+
+.fp-room.is-highlighted rect {
+  stroke: var(--color-primary);
+  stroke-width: 6;
+}
+
+.fp-room.is-faded {
+  opacity: 0.45;
+}

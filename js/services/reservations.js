@@ -1,0 +1,229 @@
+import { BOOKING_RULES } from '../config.js';
+import { ALL_ROOMS, getRoom } from '../data/campus.js';
+import { createSeedReservations } from '../data/seedReservations.js';
+import {
+  canCancel,
+  canCheckIn,
+  freeUntil,
+  getCheckInDeadline,
+  getCheckInOpensAt,
+  overlaps,
+  validateBooking,
+} from './bookingRules.js';
+import { now } from './clock.js';
+import { getPresenceOverrides } from './sensors.js';
+import { getCurrentUser } from './session.js';
+import { load, save } from './storage.js';
+import { addMinutes, atTime, ceilToMinutes, dateKey, floorToMinutes, formatTime, isSameDay } from '../utils/time.js';
+
+/*
+ * Reservation shape:
+ * { id, roomId, userId, title, start, end, status: 'active' | 'cancelled' | 'no-show',
+ *   checkedInAt, checkInSource?: 'manual' | 'door' | 'sensor', releasedAt?, cancelledAt?,
+ *   createdAt, source: 'seed' | 'user' }
+ */
+const RESERVATIONS_KEY = 'reservations';
+const SEED_DAY_KEY = 'seedDay';
+const MIN_QUICK_BOOK_MINUTES = 15;
+export const DEMO_OTHER_USER_ID = 'other-student';
+
+function readAll() {
+  return load(RESERVATIONS_KEY, []);
+}
+
+function writeAll(list) {
+  save(RESERVATIONS_KEY, list);
+}
+
+function newId() {
+  return crypto.randomUUID?.() ?? `res-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+// Demo data is regenerated once per day; reservations made by users are kept and win over seed data.
+function ensureSeeded(at) {
+  const today = dateKey(at);
+  if (load(SEED_DAY_KEY) === today) return;
+
+  const userReservations = readAll().filter((r) => r.source !== 'seed');
+  const seed = createSeedReservations(ALL_ROOMS, at).filter(
+    (s) =>
+      !userReservations.some(
+        (u) => u.roomId === s.roomId && u.status === 'active' &&
+          overlaps(new Date(s.start), new Date(s.end), new Date(u.start), new Date(u.end)),
+      ),
+  );
+  writeAll([...userReservations, ...seed]);
+  save(SEED_DAY_KEY, today);
+}
+
+export function getReservations(at = now()) {
+  ensureSeeded(at);
+  return readAll();
+}
+
+// Presence detected by the room sensor during the check-in window counts as a check-in.
+function applyPresence(reservation, presence, deadline, at) {
+  if (!presence?.present) return false;
+  const checkInAt = new Date(Math.max(Date.parse(presence.since), +getCheckInOpensAt(reservation)));
+  if (checkInAt >= deadline || checkInAt > at) return false;
+  reservation.checkedInAt = checkInAt.toISOString();
+  reservation.checkInSource = 'sensor';
+  return true;
+}
+
+/*
+ * Ghost rule: no check-in (manual or sensor) within the grace period -> 'no-show'; the room is released.
+ * Timetable rooms (not bookable) are never auto-released.
+ */
+export function expireNoShows(at = now()) {
+  const list = getReservations(at);
+  const presence = getPresenceOverrides();
+  let changed = false;
+
+  for (const reservation of list) {
+    if (reservation.status !== 'active' || reservation.checkedInAt) continue;
+    if (getRoom(reservation.roomId)?.bookable === false) continue;
+
+    const deadline = getCheckInDeadline(reservation);
+    if (applyPresence(reservation, presence[reservation.roomId], deadline, at)) {
+      changed = true;
+    } else if (at >= deadline) {
+      reservation.status = 'no-show';
+      reservation.releasedAt = deadline.toISOString();
+      changed = true;
+    }
+  }
+
+  if (changed) writeAll(list);
+  return list;
+}
+
+export function getRoomReservationsForDay(roomId, day, at = now()) {
+  return expireNoShows(at)
+    .filter((r) => r.roomId === roomId && isSameDay(new Date(r.start), day))
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+}
+
+export function getUserReservations(userId = getCurrentUser().id, at = now()) {
+  return expireNoShows(at).filter((r) => r.userId === userId);
+}
+
+export function createReservation({ roomId, start, end, title, userId }, at = now()) {
+  const ownerId = userId ?? getCurrentUser().id;
+  const list = expireNoShows(at);
+  const error = validateBooking({ roomId, userId: ownerId, start, end }, list, at);
+  if (error) return { ok: false, error };
+
+  const reservation = {
+    id: newId(),
+    roomId,
+    userId: ownerId,
+    title: title?.trim() || 'Booking',
+    start: start.toISOString(),
+    end: end.toISOString(),
+    status: 'active',
+    checkedInAt: null,
+    createdAt: at.toISOString(),
+    source: 'user',
+  };
+  writeAll([...list, reservation]);
+  return { ok: true, reservation };
+}
+
+function updateReservation(id, at, check, apply) {
+  const list = expireNoShows(at);
+  const reservation = list.find((r) => r.id === id);
+  if (!reservation) return { ok: false, error: 'Reservation not found.' };
+
+  const error = check(reservation);
+  if (error) return { ok: false, error };
+
+  apply(reservation);
+  writeAll(list);
+  return { ok: true, reservation };
+}
+
+export function cancelReservation(id, at = now()) {
+  return updateReservation(
+    id,
+    at,
+    (r) => (canCancel(r, at) ? null : 'This reservation can no longer be cancelled.'),
+    (r) => {
+      r.status = 'cancelled';
+      r.cancelledAt = at.toISOString();
+    },
+  );
+}
+
+export function checkIn(id, at = now(), source = 'manual') {
+  return updateReservation(
+    id,
+    at,
+    (r) => (canCheckIn(r, at) ? null : 'Check-in is not possible right now.'),
+    (r) => {
+      r.checkedInAt = at.toISOString();
+      r.checkInSource = source;
+    },
+  );
+}
+
+/**
+ * One-tap booking from now ("Book now" / "Claim ghost room").
+ * Ends after ~`minutes`, but never after the next booking, closing time or the max duration.
+ */
+export function quickBook(roomId, { at = now(), minutes = 60, checkedIn = false, title = 'Booking' } = {}) {
+  const list = expireNoShows(at);
+  const start = new Date(at);
+  start.setSeconds(0, 0);
+
+  const until = freeUntil(roomId, start, list);
+  const wanted = ceilToMinutes(addMinutes(start, minutes), BOOKING_RULES.slotMinutes);
+  const latest = addMinutes(start, BOOKING_RULES.maxDurationMinutes);
+  const end = floorToMinutes(new Date(Math.min(+wanted, +until, +latest)), BOOKING_RULES.slotMinutes);
+
+  if ((end - start) / 60_000 < MIN_QUICK_BOOK_MINUTES) {
+    return {
+      ok: false,
+      error: until <= start ? 'This room is not free right now.' : `This room is only free until ${formatTime(until)}.`,
+    };
+  }
+
+  const result = createReservation({ roomId, start, end, title }, at);
+  if (!result.ok || !checkedIn) return result;
+  return checkIn(result.reservation.id, at, 'door');
+}
+
+/** Demo: someone else books the room from now and does not show up. Clears current bookings first. */
+export function startDemoNoShow(roomId, at = now()) {
+  const start = new Date(at);
+  start.setSeconds(0, 0);
+  const end = new Date(Math.min(
+    +floorToMinutes(addMinutes(start, 90), BOOKING_RULES.slotMinutes),
+    +atTime(start, BOOKING_RULES.closeHour),
+  ));
+
+  const list = expireNoShows(at);
+  for (const r of list) {
+    const clashes = overlaps(new Date(r.start), new Date(r.end), start, end);
+    if (r.status === 'active' && clashes && (r.roomId === roomId || r.userId === DEMO_OTHER_USER_ID)) {
+      r.status = 'cancelled';
+      r.cancelledAt = at.toISOString();
+    }
+  }
+  writeAll(list);
+
+  return createReservation({ roomId, start, end, title: 'Study group', userId: DEMO_OTHER_USER_ID }, at);
+}
+
+/** Moves bookings made with the demo account to the user who just logged in. */
+export function reassignReservations(fromUserId, toUserId) {
+  const list = readAll();
+  let changed = false;
+  for (const r of list) {
+    if (r.userId === fromUserId) {
+      r.userId = toUserId;
+      changed = true;
+    }
+  }
+  if (changed) writeAll(list);
+}

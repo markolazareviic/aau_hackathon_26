@@ -1,0 +1,364 @@
+/* Header extras, demo banner, Find page, room "Right now", Lost & found, login */
+
+/* Account link in the header (stays in the header on mobile) */
+.account-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--header-text);
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+.account-link:hover,
+.account-link.is-active {
+  background: rgba(255, 255, 255, 0.18);
+  opacity: 1;
+}
+
+@media (max-width: 720px) {
+  .account-link {
+    margin-left: auto;
+  }
+
+  .theme-toggle {
+    margin-left: 0;
+  }
+
+  .main-nav a span {
+    font-size: 0.66rem;
+    text-align: center;
+    line-height: 1.1;
+  }
+}
+
+/* Demo clock banner */
+.demo-clock-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  padding: 6px var(--space-4);
+  background: var(--status-booked-bg);
+  color: var(--color-text);
+  font-size: 0.88rem;
+}
+
+.demo-clock-banner[hidden] {
+  display: none;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.header-actions,
+.button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.button-group + .button-group {
+  margin-top: var(--space-2);
+}
+
+.btn--ghosted {
+  background: var(--status-ghosted);
+  color: #ffffff;
+}
+
+.btn--toggle {
+  background: transparent;
+  color: var(--color-text);
+  border-color: var(--color-border);
+  font-weight: 500;
+}
+
+.btn--toggle[aria-pressed="true"] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+/* Filters row */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+@media (max-width: 600px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filters .field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Location bar */
+.location-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.location-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.location-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.location-edit {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.location-edit .location-actions {
+  margin-bottom: var(--space-3);
+}
+
+@media (max-width: 600px) {
+  .location-edit {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .location-edit .location-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Find results */
+.find-results {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.find-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--status-free);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.find-card--ghost {
+  border-left-color: var(--status-ghosted);
+}
+
+.find-card-main {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.find-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.find-card-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.find-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-4);
+  margin-top: 2px;
+  font-size: 0.9rem;
+}
+
+.find-card-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (max-width: 600px) {
+  .find-card-actions {
+    width: 100%;
+  }
+
+  .find-card-actions .btn {
+    flex: 1;
+  }
+}
+
+/* "Right now": calendar vs reality */
+.reality {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.reality-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.reality--mismatch .reality-col:last-child {
+  background: var(--status-booked-bg);
+}
+
+.reality--ghost .reality-col:last-child {
+  background: var(--status-ghosted-bg);
+}
+
+.reality-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.reality-vs {
+  align-self: center;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+.reality-verdict {
+  margin: var(--space-3) 0 0;
+  font-weight: 600;
+}
+
+.reality-verdict--mismatch { color: var(--status-booked); }
+.reality-verdict--ghost    { color: var(--status-ghosted); }
+.reality-verdict--match    { color: var(--status-occupied); }
+.reality-verdict--free     { color: var(--status-free); }
+
+@media (max-width: 480px) {
+  .reality {
+    grid-template-columns: 1fr;
+  }
+
+  .reality-vs {
+    justify-self: center;
+  }
+}
+
+.countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.progress {
+  flex: 1 1 160px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-bg);
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--status-booked);
+}
+
+.nearest {
+  margin-top: var(--space-4);
+}
+
+.nearest h3 {
+  font-size: 0.95rem;
+  margin-bottom: var(--space-2);
+}
+
+.nearest ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nearest li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.nearest li a {
+  font-weight: 700;
+}
+
+/* Lost & found */
+.lost-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+}
+
+.lost-card {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+  font-size: 0.92rem;
+}
+
+.lost-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  font-size: 1rem;
+}
+
+/* Login */
+.auth-card {
+  max-width: 440px;
+}
+
+.code-input {
+  font-size: 1.4rem !important;
+  letter-spacing: 6px;
+  text-align: center;
+}

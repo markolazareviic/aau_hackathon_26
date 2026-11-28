@@ -1,0 +1,151 @@
+/* Design tokens, reset and typography */
+
+/* Light theme (default). Dark theme overrides the same tokens below. */
+:root {
+  color-scheme: light;
+
+  --color-bg: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-text: #1f2933;
+  --color-muted: #616e7c;
+  --color-border: #d9e2ec;
+  --color-primary: #0b5cad;
+  --color-primary-soft: #e3effb;
+  --color-primary-contrast: #ffffff;
+
+  --header-bg: #0b5cad;
+  --header-text: #ffffff;
+
+  --status-free: #2f9e44;
+  --status-free-bg: #d3f9d8;
+  --status-booked: #e67700;
+  --status-booked-bg: #ffe8cc;
+  --status-occupied: #e03131;
+  --status-occupied-bg: #ffe3e3;
+  --status-ghosted: #7048e8;
+  --status-ghosted-bg: #e5dbff;
+
+  --map-ground: #eef5ea;
+  --map-path: #cfd8c8;
+  --plan-floor: #ffffff;
+  --plan-wall: #7b8794;
+  --plan-corridor: #eef2f6;
+  --plan-corridor-text: #9aa5b1;
+  --plan-facility: #e4e7eb;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --header-h: 56px;
+  --tabbar-h: 62px;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #0f1720;
+  --color-surface: #18222d;
+  --color-text: #e4e9ef;
+  --color-muted: #9aa8b6;
+  --color-border: #2c3a48;
+  --color-primary: #5aa9f0;
+  --color-primary-soft: #1c3550;
+  --color-primary-contrast: #0b1520;
+
+  --header-bg: #13263a;
+  --header-text: #e4e9ef;
+
+  --status-free: #51cf66;
+  --status-free-bg: #1d3825;
+  --status-booked: #ffa94d;
+  --status-booked-bg: #3d2c17;
+  --status-occupied: #ff6b6b;
+  --status-occupied-bg: #45201f;
+  --status-ghosted: #9775fa;
+  --status-ghosted-bg: #2c2350;
+
+  --map-ground: #15241a;
+  --map-path: #2b3b2f;
+  --plan-floor: #1b2632;
+  --plan-wall: #52606d;
+  --plan-corridor: #222f3c;
+  --plan-corridor-text: #52606d;
+  --plan-facility: #2a3642;
+
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--space-3);
+  line-height: 1.25;
+}
+
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1rem; }
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+a {
+  color: var(--color-primary);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
