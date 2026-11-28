@@ -490,3 +490,11 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Reserved is red (was amber): solid red tile with white text like the others */
+.fp-room--booked { --room-color: #ef4444; --room-color-2: #dc2626; }
+.fp-room--booked .fp-room-code,
+.fp-room--booked .fp-room-status text { fill: #ffffff; }
+.fp-room--booked .fp-room-meta { fill: rgba(255, 255, 255, 0.85); }
+.fp-room--booked .fp-status-dot { fill: #ffffff; }
+.fp-room--booked .fp-status-ring { stroke: #ffffff; }

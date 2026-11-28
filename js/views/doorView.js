@@ -10,7 +10,7 @@ import { getClockSpeed, isDemoClock, jumpMinutes, now, resetClock, setClockSpeed
 import { reportFoundItem } from '../services/foundItems.js';
 import { notifyLive, onLiveUpdate } from '../services/live.js';
 import { describeDistance } from '../services/location.js';
-import { checkIn, quickBook, startDemoNoShow } from '../services/reservations.js';
+import { checkIn, clearDemoBookings, fillAllRoomsForDemo, quickBook, startDemoNoShow } from '../services/reservations.js';
 import { nearestFreeRooms } from '../services/roomFinder.js';
 import { buildStatusIndex } from '../services/roomStatus.js';
 import {
@@ -148,6 +148,8 @@ export function renderDoorView(container, { params }) {
             : `The clock runs ×60, so the ${BOOKING_RULES.noShowGraceLabel} rule passes in seconds.`}</p>
         <div class="button-group">
           <button type="button" class="btn" data-demo-ghost>Start ghost booking</button>
+          <button type="button" class="btn btn--ghost" data-demo-fill>Fill all rooms</button>
+          <button type="button" class="btn btn--ghost" data-demo-clear>Clear demo bookings</button>
           <a class="btn btn--ghost" href="#/room/${encodeURIComponent(room.id)}">Open room page</a>
         </div>
         <ol class="event-log" data-log></ol>
@@ -404,6 +406,17 @@ export function renderDoorView(container, { params }) {
           : "Couldn't get your GPS position."))
         .finally(() => { target.disabled = false; refresh(); });
       return;
+    }
+
+    if ('demoFill' in d) {
+      const filled = fillAllRoomsForDemo(at);
+      log(`Demo: ${filled} room${filled === 1 ? '' : 's'} reserved and checked in for 2 h`);
+      return refresh();
+    }
+    if ('demoClear' in d) {
+      const cleared = clearDemoBookings(at);
+      log(`Demo: ${cleared} demo booking${cleared === 1 ? '' : 's'} cleared`);
+      return refresh();
     }
 
     if ('demoGhost' in d) {

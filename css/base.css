@@ -22,8 +22,8 @@
 
   --status-free: #16a34a;
   --status-free-bg: #f0fdf4;
-  --status-booked: #d97706;
-  --status-booked-bg: #fffbeb;
+  --status-booked: #dc2626;
+  --status-booked-bg: #fef2f2;
   --status-occupied: #dc2626;
   --status-occupied-bg: #fef2f2;
   --status-ghosted: #7c3aed;
@@ -75,8 +75,8 @@
 
   --status-free: #22c55e;
   --status-free-bg: #0b1f13;
-  --status-booked: #f59e0b;
-  --status-booked-bg: #231a06;
+  --status-booked: #ef4444;
+  --status-booked-bg: #2a0f0f;
   --status-occupied: #ef4444;
   --status-occupied-bg: #260f0f;
   --status-ghosted: #a78bfa;

@@ -249,3 +249,66 @@ export function startDemoNoShow(roomId, at = now()) {
   return createReservation({ roomId, start, end, title: 'Study group', userId: DEMO_OTHER_USER_ID, source: 'demo' }, at);
 }
 
+
+/*
+ * Demo video helpers (door screen → Demo scenario).
+ * fillAllRoomsForDemo: every bookable room gets a checked-in demo booking from now (about 2 h,
+ * never past midnight), so the whole map shows Reserved. Rooms with a real person's running booking
+ * are left alone. Demo bookings belong to the demo "other student", never to a real person.
+ */
+export function fillAllRoomsForDemo(at = now(), minutes = 120) {
+  const start = new Date(at);
+  start.setSeconds(0, 0);
+  const end = new Date(Math.min(+addMinutes(start, minutes), +atTime(start, BOOKING_RULES.closeHour)));
+  const list = expireNoShows(at);
+  const t = start.getTime();
+  let filled = 0;
+
+  for (const room of ALL_ROOMS.filter((r) => r.bookable)) {
+    const runningNow = (r) => r.roomId === room.id && r.status === 'active' && Date.parse(r.start) <= t && t < Date.parse(r.end);
+    const realBooking = list.find((r) => runningNow(r) && r.source === 'user');
+    if (realBooking) continue;
+
+    // Clear sample/demo bookings that would overlap the new one.
+    for (const r of list) {
+      if (r.roomId !== room.id || r.status !== 'active' || r.source === 'user') continue;
+      if (overlaps(new Date(r.start), new Date(r.end), start, end)) {
+        r.status = 'cancelled';
+        r.cancelledAt = at.toISOString();
+      }
+    }
+
+    list.push({
+      id: newId(),
+      roomId: room.id,
+      userId: DEMO_OTHER_USER_ID,
+      title: 'Study group',
+      start: start.toISOString(),
+      end: end.toISOString(),
+      status: 'active',
+      checkedInAt: start.toISOString(),
+      checkInSource: 'door',
+      createdAt: at.toISOString(),
+      source: 'demo',
+    });
+    filled++;
+  }
+
+  writeAll(list);
+  return filled;
+}
+
+/** Cancels all running and upcoming demo bookings (to reset between video takes). */
+export function clearDemoBookings(at = now()) {
+  const list = expireNoShows(at);
+  let cleared = 0;
+  for (const r of list) {
+    if (r.source === 'demo' && r.status === 'active' && Date.parse(r.end) > at.getTime()) {
+      r.status = 'cancelled';
+      r.cancelledAt = at.toISOString();
+      cleared++;
+    }
+  }
+  writeAll(list);
+  return cleared;
+}
