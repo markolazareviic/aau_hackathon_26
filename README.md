@@ -51,25 +51,6 @@ XIAO ESP32-S3 (Velxio simulator)        Browser (static site on Vercel)         
 - **Sample bookings** are generated every day so the map is not empty; the "Today on campus" numbers include them.
 - External services: **Supabase** (login + database), **HiveMQ** public MQTT broker, **Brevo** (email), **Vercel** (hosting).
 
-## Run it locally
-
-It is a static site – no build step.
-
-```bash
-python -m http.server 5500     # or VS Code "Live Server"
-# open http://localhost:5500
-```
-
-Use **Continue with demo account** to try it without an email. The email code login needs the Supabase setup below.
-
-### Setup (once)
-
-1. **Supabase** – follow [`supabase/README.md`](supabase/README.md) (run `schema.sql`, enable email OTP and
-   anonymous sign-ins, add your URLs). The project URL and publishable key are in [`supabase.js`](supabase.js).
-2. **Email (optional)** – deploy to Vercel and set these environment variables for `api/send-email.js`:
-   `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `BREVO_API_KEY`.
-3. **Board** – the sensor topic prefix and the device → room mapping are in `LIVE_SENSORS` in [`js/config.js`](js/config.js).
-
 ## Project structure
 
 ```
@@ -86,4 +67,6 @@ booking-integration/  board ↔ app integration: MQTT client, topics, monitor pa
 
 ## Team
 
-Built at the AAU campus_compile hackathon 2026.
+- Adi Karakaš
+- Patrik Vrtoch
+- Marko Lazarević

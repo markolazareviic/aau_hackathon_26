@@ -27,6 +27,8 @@ const RESERVATIONS_KEY = 'reservations';
 const SEED_DAY_KEY = 'seedDay';
 const MIN_QUICK_BOOK_MINUTES = 15;
 export const DEMO_OTHER_USER_ID = 'other-student';
+// While set, the live board can't ghost rooms (demo shortcuts, see services/demoControls.js).
+export const DEMO_HOLD_KEY = 'demoHold';
 
 // Bookings for rooms that were removed from the campus model are dropped.
 function readAll() {
@@ -99,7 +101,9 @@ export function expireNoShows(at = now()) {
  * (checked in or not), that reservation is released right away and the room turns ghosted.
  * It stays ghosted until someone makes a new reservation. Returns true when something was released.
  */
-export function releaseBySensor(roomId, at = now()) {
+export function releaseBySensor(roomId, at = now(), { force = false } = {}) {
+  // Demo hold (Shift+Alt+R): the board may not ghost anything until the demo says so.
+  if (!force && load(DEMO_HOLD_KEY)) return false;
   const list = getReservations(at);
   const t = at.getTime();
   const running = list.find(

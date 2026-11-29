@@ -9,7 +9,6 @@ export const BOOKING_RULES = Object.freeze({
   maxDaysAhead: 7,
   // A booking with no check-in this long after its start is auto-cancelled and the room becomes "ghosted".
   // TESTING: 10 seconds so the live sensor demo ghosts a room quickly. Production value: 15 * 60.
-  // Keep in sync with supabase/testing-grace.sql (the server applies the same rule).
   noShowGraceSeconds: 10,
   get noShowGraceLabel() {
     const s = this.noShowGraceSeconds;
@@ -27,7 +26,7 @@ export const ROOM_STATUS = Object.freeze({
 });
 
 /*
- * Live room sensor (Velxio: XIAO ESP32-S3 + PIR + C4001), see booking-integration/instructions.md.
+ * Live room sensor (Velxio: XIAO ESP32-S3 + PIR + C4001), see booking-integration/INTEGRATION.md.
  * The board publishes to a public MQTT broker; the browser subscribes over a secure WebSocket.
  * topicPrefix must match MQTT_TOPIC_PREFIX in the firmware's config.h.
  * devices maps the firmware's DEVICE_ID to a campus room id.

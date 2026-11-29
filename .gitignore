@@ -2,3 +2,4 @@
 .env.*
 node_modules/
 .playwright-mcp/
+.claude/

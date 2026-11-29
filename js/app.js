@@ -2,6 +2,7 @@ import { FEATURES } from './config.js';
 import { initDemoClockBanner } from './components/demoClockBanner.js';
 import { addRoute, startRouter } from './router.js';
 import { initCloudSync } from './services/cloudSync.js';
+import { initDemoControls } from './services/demoControls.js';
 import { onLiveUpdate } from './services/live.js';
 import { initEmailAlerts } from './services/emailAlerts.js';
 import { initLiveSensor } from './services/liveSensor.js';
@@ -97,4 +98,5 @@ onLiveUpdate(enforceLogin);
 startRouter(document.getElementById('app'), { fallback: '/map', onRouteChange: highlightNav, guard: requireLogin });
 initCloudSync();
 initLiveSensor();
+initDemoControls(); // Shift+Alt+R / G / C for the demo (see services/demoControls.js)
 initEmailAlerts(); // reminder + release emails for your own bookings (via /api/send-email)
