@@ -104,14 +104,6 @@ function ghostMark(x, y, style, { id, rangeX, rangeY }) {
     </g>`;
 }
 
-/** The same ghost as a small inline SVG for the phone tiles. */
-export function ghostIcon(id) {
-  return `
-    <svg class="tile-ghost" data-ghost="tile:${esc(id)}" viewBox="-14 -16 28 36" aria-hidden="true">
-      <g class="fp-ghost-float">${ghostBody()}</g>
-    </svg>`;
-}
-
 /*
  * "Lost item" marker: an outlined ring with a label above it, centred in the empty band between
  * the room name (top) and the status line (bottom) of rooms where found items were reported.
@@ -223,7 +215,6 @@ function roomTiles(floor, statusIndex, { highlightId, visibleStatuses, justRelea
             <span class="fp-tile-meta">${room.seats} seats</span>
             ${hasLiveSensor(room.id) ? `<span class="tile-sensor" title="This room has a live sensor"><svg viewBox="0 0 24 24" aria-hidden="true">${SENSOR_ICON}</svg>Live</span>` : ''}
             <span class="fp-tile-status"><i></i>${esc(ROOM_STATUS[status].label)}</span>
-            ${status === 'ghosted' ? ghostIcon(room.id) : ''}
           </a>`;
       }).join('')}
     </div>`;
