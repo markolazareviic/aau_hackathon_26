@@ -125,6 +125,8 @@
 }
 
 .auth-back {
+  display: flex;
+  width: fit-content;
   margin-bottom: 20px;
   padding: 0;
   color: var(--color-muted);
@@ -209,7 +211,20 @@
 }
 
 .auth-small {
+  margin-top: 12px;
   font-size: 0.85rem;
+}
+
+/* The mobile logo is a flex item; keep it on its own line above the back link and heading. */
+.auth-logo--mobile {
+  width: fit-content;
+}
+
+@media (max-width: 860px) {
+  .auth-logo--mobile { display: flex; }
+  /* 16px+ stops iPhones from zooming into the page when a field is tapped. */
+  .auth-form .field input { font-size: 16px; }
+  .auth-panel { padding: 40px 20px 32px; }
 }
 
 .auth-code {

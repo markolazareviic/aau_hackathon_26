@@ -112,7 +112,7 @@ export function isCurrentOrUpcoming(reservation, at) {
 const range = (r) => `${formatTime(new Date(r.start))}–${formatTime(new Date(r.end))}`;
 
 /** Returns an error message, or null when the booking is allowed. */
-export function validateBooking({ roomId, userId, start, end }, reservations, at) {
+export function validateBooking({ roomId, start, end }, reservations, at) {
   if (!(start instanceof Date) || !(end instanceof Date) || Number.isNaN(+start) || Number.isNaN(+end)) {
     return 'Please choose a start and end time.';
   }
@@ -140,8 +140,6 @@ export function validateBooking({ roomId, userId, start, end }, reservations, at
   const roomConflict = reservations.find((r) => r.roomId === roomId && conflicts(r));
   if (roomConflict) return `This room is already reserved ${range(roomConflict)}.`;
 
-  const userConflict = reservations.find((r) => r.userId === userId && conflicts(r));
-  if (userConflict) return `You already have a booking at that time (${getRoom(userConflict.roomId)?.label ?? userConflict.roomId}, ${range(userConflict)}).`;
-
+  // Booking several different rooms at the same time is allowed; only the same room is blocked.
   return null;
 }

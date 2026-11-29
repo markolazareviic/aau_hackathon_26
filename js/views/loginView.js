@@ -37,7 +37,12 @@ export function renderLoginView(container, { query } = {}) {
   const next = query?.next && query.next.startsWith('/') && !query.next.startsWith('/login') ? query.next : '/map';
   let timer = null;
 
-  function finishLogin(user) {
+  // Runs once: notifyLive() below also triggers this view's own live listener, which would call
+  // finishLogin again and again (stack overflow, page stuck on "Checking…").
+  let finished = false;
+  function finishLogin() {
+    if (finished) return;
+    finished = true;
     showToast('Welcome!', 'success');
     notifyLive();
     location.hash = `#${next}`;
