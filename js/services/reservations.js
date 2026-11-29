@@ -74,8 +74,8 @@ function applyPresence(reservation, presence, deadline, at) {
 }
 
 /*
- * Ghost rule: no check-in (manual or sensor) within the grace period -> 'no-show'; the room is released.
- * Timetable rooms (not bookable) are never auto-released.
+ * Bookings are NOT released on a timer: a reserved room stays reserved. Only the room's board decides
+ * that nobody is there (releaseBySensor below). This only records sensor presence as a check-in.
  */
 export function expireNoShows(at = now()) {
   const list = getReservations(at);
@@ -87,13 +87,7 @@ export function expireNoShows(at = now()) {
     if (getRoom(reservation.roomId)?.bookable === false) continue;
 
     const deadline = getCheckInDeadline(reservation);
-    if (applyPresence(reservation, presence[reservation.roomId], deadline, at)) {
-      changed = true;
-    } else if (at >= deadline) {
-      reservation.status = 'no-show';
-      reservation.releasedAt = deadline.toISOString();
-      changed = true;
-    }
+    if (applyPresence(reservation, presence[reservation.roomId], deadline, at)) changed = true;
   }
 
   if (changed) writeAll(list);

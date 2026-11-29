@@ -5,15 +5,13 @@
  * accepts a logged-in user emailing their own address, so the Supabase login token is attached.
  *
  * initEmailAlerts() watches the logged-in user's own bookings and sends:
- *  - a reminder halfway through the check-in grace period ("check in or the room is released"),
- *  - a cancellation email when the grace period ends without presence (the booking was ghosted).
+ *  - an email when the room's board detected nobody and the booking was ghosted (room freed up).
+ * There is no timer-based release, so no "check in or it is released" reminder either.
  * Each email is sent once per booking (remembered in this browser). The watcher runs while the app
  * is open; demo accounts have no email and get none.
  */
 import { supabase } from '../../supabase.js';
-import { BOOKING_RULES } from '../config.js';
 import { getRoom } from '../data/campus.js';
-import { getCheckInDeadline } from './bookingRules.js';
 import { now } from './clock.js';
 import { onLiveUpdate } from './live.js';
 import { getUserReservations } from './reservations.js';
@@ -76,27 +74,13 @@ function describe(reservation) {
   };
 }
 
-function reminderEmail(reservation) {
-  const { room, when } = describe(reservation);
-  const deadline = formatTime(getCheckInDeadline(reservation));
-  return {
-    subject: `Check in to ${room} – it will be released at ${deadline}`,
-    html: layout(
-      `Are you coming to ${esc(room)}?`,
-      `<p style="margin:0 0 8px;line-height:1.5">Your booking <strong>${esc(when)}</strong> has started, but nobody has been detected in the room yet.</p>
-       <p style="margin:0;line-height:1.5">Go to the room or check in by <strong>${esc(deadline)}</strong> – otherwise it is released for other students.</p>`,
-      'Open my bookings',
-    ),
-  };
-}
-
 function releasedEmail(reservation) {
   const { room, when } = describe(reservation);
   return {
-    subject: `Your booking for ${room} was released`,
+    subject: `Your booking for ${room} was ghosted`,
     html: layout(
-      `${esc(room)} was released`,
-      `<p style="margin:0 0 8px;line-height:1.5">Nobody checked in to your booking <strong>${esc(when)}</strong> within ${esc(BOOKING_RULES.noShowGraceLabel)}, and the room sensor detected no one there.</p>
+      `${esc(room)} is free again`,
+      `<p style="margin:0 0 8px;line-height:1.5">The room sensor detected nobody during your booking <strong>${esc(when)}</strong>.</p>
        <p style="margin:0;line-height:1.5">The booking was cancelled and the room is free for others again. You can book a new time any time.</p>`,
       'Book again',
     ),
@@ -123,21 +107,10 @@ function check() {
   if (user.isDemo || user.isAnonymous || !user.email) return;
 
   const at = now();
-  const graceMs = BOOKING_RULES.noShowGraceSeconds * 1000;
   const log = sentLog();
 
   for (const reservation of getUserReservations(user.id, at)) {
     const sent = log[reservation.id] ?? {};
-
-    if (reservation.status === 'active' && !reservation.checkedInAt && !sent.reminder) {
-      const deadline = getCheckInDeadline(reservation);
-      const halfway = deadline.getTime() - graceMs / 2;
-      if (at.getTime() >= halfway && at < deadline) {
-        markSent(reservation.id, 'reminder'); // before sending, so a second tick can't send it again
-        const { subject, html } = reminderEmail(reservation);
-        sendEmailAlert(user.email, user.name, subject, html);
-      }
-    }
 
     if (reservation.status === 'no-show' && !sent.released && reservation.releasedAt) {
       const sinceRelease = at - new Date(reservation.releasedAt);

@@ -188,10 +188,6 @@
   border-color: var(--color-border-strong);
 }
 
-.legend-item[aria-pressed="false"] {
-  opacity: 0.4;
-}
-
 .legend-swatch {
   width: 7px;
   height: 7px;

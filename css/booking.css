@@ -1496,7 +1496,246 @@
   color: #ffffff;
 }
 
-.btn--danger:hover {
+/* Must beat .btn:not(:disabled):hover (blue), so red buttons stay red – just a shade darker */
+.btn.btn--danger:not(:disabled):hover {
   border-color: #b91c1c;
   background: #b91c1c;
+}
+
+/* Phones: the day switcher must not stretch vertically – the calendar gets the free height */
+@media (max-width: 720px) {
+  [data-booking] > .book-dialog-nav {
+    flex: 0 0 auto;
+  }
+}
+
+/* Toast with a button (e.g. "Study Room 3 was released · Book it") */
+.toast:has(.toast-action) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  pointer-events: auto;
+}
+
+.toast:has(.toast-action) > span {
+  flex: 1;
+}
+
+.toast-action {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toast--ghosted { border-left: 5px solid #8b5cf6; }
+
+/* ---------- Booking popup: smooth motion ---------- */
+/* Days slide in from the side the arrow points to */
+.book-grid-scroll.slide-next > * { animation: cal-slide-next 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.book-grid-scroll.slide-prev > * { animation: cal-slide-prev 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+
+@keyframes cal-slide-next { from { opacity: 0.2; transform: translateX(24px); } }
+@keyframes cal-slide-prev { from { opacity: 0.2; transform: translateX(-24px); } }
+
+/* "Room details" opens and closes smoothly */
+.book-details:not([hidden]) {
+  animation: details-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.book-details.is-closing {
+  animation: details-out 0.18s ease-in forwards;
+}
+
+@keyframes details-in  { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes details-out { to   { opacity: 0; transform: translateY(-8px); } }
+
+/* Popup fades/slides out when closed (it already animates in) */
+.book-dialog.is-closing {
+  animation: book-dialog-out 0.2s ease-in forwards;
+}
+
+.book-dialog.is-closing::backdrop {
+  animation: backdrop-out 0.2s ease-in forwards;
+}
+
+.book-dialog[open]::backdrop {
+  animation: backdrop-in 0.22s ease-out;
+}
+
+@keyframes book-dialog-out { to { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes backdrop-in  { from { opacity: 0; } }
+@keyframes backdrop-out { to   { opacity: 0; } }
+
+/* Phones: the popup is a full-screen sheet, so it slides down when closed */
+@media (max-width: 600px) {
+  .book-dialog.is-closing {
+    animation-name: book-sheet-out;
+  }
+
+  @keyframes book-sheet-out { to { transform: translateY(100%); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-grid-scroll > *,
+  .book-details,
+  .book-dialog.is-closing,
+  .book-dialog::backdrop {
+    animation: none !important;
+  }
+}
+
+/* Booking opened from "My bookings": shown in the button blue with a soft pulsing glow */
+.book-cell.is-booked.is-focus {
+  color: #ffffff;
+}
+
+.book-cell.is-booked.is-focus::before {
+  background: var(--color-primary);
+  box-shadow: none;
+}
+
+.book-cell.is-focus::before {
+  animation: focus-pulse 1.4s ease-in-out 3;
+}
+
+@keyframes focus-pulse {
+  50% { filter: brightness(1.25); }
+}
+
+/* ---------- Pop-up messages (toasts): white card, small coloured icon, gentle motion ---------- */
+.toast,
+.toast:has(.toast-action) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+  padding: 12px 10px 12px 12px;
+  border: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  font-size: 0.92rem;
+  font-weight: 500;
+  pointer-events: auto;
+  animation: toast-in-soft 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toast--success, .toast--error, .toast--ghosted { border-left-width: 1px; }
+
+.toast--success { --toast-color: var(--status-free); }
+.toast--error   { --toast-color: var(--status-occupied); }
+.toast--ghosted { --toast-color: var(--status-ghosted); }
+.toast--info    { --toast-color: var(--color-primary); }
+
+.toast-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--toast-color) 14%, var(--color-surface));
+  color: var(--toast-color);
+}
+
+.toast-icon svg,
+.toast-close svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toast-text {
+  flex: 1;
+  line-height: 1.35;
+}
+
+.toast-action,
+.toast:has(.toast-action) .toast-action {
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.toast-close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.toast-close:hover {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.toast-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Thin bar at the bottom that runs down until the message goes away */
+.toast::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--toast-color);
+  opacity: 0.55;
+  transform-origin: left;
+  animation: toast-timer var(--toast-ms, 3500ms) linear forwards;
+}
+
+.toast.is-leaving {
+  animation: toast-out-soft 0.22s ease-in forwards;
+}
+
+@keyframes toast-in-soft {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+}
+
+@keyframes toast-out-soft {
+  to { opacity: 0; transform: translateY(10px) scale(0.97); }
+}
+
+@keyframes toast-timer {
+  to { transform: scaleX(0); }
+}
+
+:root[data-theme="dark"] .toast {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast.is-leaving, .toast::after { animation: none; }
+}
+
+/* The icon keeps its size even in toasts with a button (old rule stretched every span) */
+.toast:has(.toast-action) > .toast-icon,
+.toast > .toast-icon {
+  flex: 0 0 30px;
 }

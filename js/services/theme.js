@@ -1,8 +1,7 @@
-import { load, save } from './storage.js';
+import { remove } from './storage.js';
 
 const THEME_KEY = 'theme';
 const HEADER_COLORS = { light: '#ffffff', dark: '#09090b' };
-const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
 export function getTheme() {
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
@@ -17,18 +16,12 @@ function applyTheme(theme, toggle) {
   toggle.title = label;
 }
 
-// Follows the OS setting until the user picks a theme explicitly; the choice is then remembered.
+// Always opens in light mode. The moon button switches to dark mode for the current visit only.
 export function initThemeToggle(toggle) {
-  const saved = load(THEME_KEY);
-  applyTheme(saved ?? (systemDark.matches ? 'dark' : 'light'), toggle);
+  remove(THEME_KEY); // forget a dark-mode choice saved by an older version
+  applyTheme('light', toggle);
 
   toggle.addEventListener('click', () => {
-    const next = getTheme() === 'dark' ? 'light' : 'dark';
-    save(THEME_KEY, next);
-    applyTheme(next, toggle);
-  });
-
-  systemDark.addEventListener('change', (event) => {
-    if (!load(THEME_KEY)) applyTheme(event.matches ? 'dark' : 'light', toggle);
+    applyTheme(getTheme() === 'dark' ? 'light' : 'dark', toggle);
   });
 }

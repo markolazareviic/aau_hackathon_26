@@ -6,26 +6,31 @@ import { createViewRoot, esc } from '../utils/dom.js';
 
 const RESEND_AFTER_S = 60; // Supabase allows one email per address per minute
 
+// Only what the app really does (see services/reservations.js, liveSensor.js, emailAlerts.js).
 const FEATURES = [
-  ['Find a free room in seconds', 'Live status for every seminar room, lab and study room.'],
-  ['Book in two taps', 'Pick a room, pick a time – done.'],
-  ['No more ghost bookings', 'Rooms nobody checks into are released automatically.'],
+  ['Find a free room in seconds', 'See real-time availability across campus before you even walk over.'],
+  ['The room knows you are there', 'Smart room hardware detects your presence.'],
+  ['No-shows give the room back', 'Nobody arrives? The room gets freed up for other students.'],
 ];
+
+// Decorative background: soft colour blobs drifting slowly behind a faint dot grid (CSS only).
+const AURORA = '<div class="auth-aurora"><i></i><i></i><i></i><i></i><i></i></div>';
 
 function brandPanel() {
   return `
     <aside class="auth-hero" aria-hidden="true">
+      ${AURORA}
       <div class="auth-logo">
         <span class="auth-logo-mark"><i></i><i></i><i></i><i></i></span>
         UniSpaces
       </div>
       <div class="auth-hero-body">
-        <h2>Your campus,<br><em>one tap away.</em></h2>
+        <h2><span class="hero-accent">Zero</span> wasted study space on campus.</h2>
         <ul class="auth-features">
           ${FEATURES.map(([title, text]) => `<li><strong>${title}</strong><span>${text}</span></li>`).join('')}
         </ul>
       </div>
-      <p class="auth-hero-foot">Universität Klagenfurt · Smart Campus</p>
+      <p class="auth-hero-foot">Alpen-Adria-Universität Klagenfurt</p>
     </aside>`;
 }
 
@@ -43,9 +48,29 @@ export function renderLoginView(container, { query } = {}) {
   function finishLogin() {
     if (finished) return;
     finished = true;
-    showToast('Welcome!', 'success');
     notifyLive();
-    location.hash = `#${next}`;
+    // Success: the code boxes turn green, then the login screen glides away into the app.
+    root.querySelector('.otp')?.classList.add('is-success');
+    root.querySelector('.auth-shell')?.classList.add('is-leaving');
+    setTimeout(() => {
+      location.hash = `#${next}`;
+      showToast('Welcome!', 'success');
+    }, motionMs(650));
+  }
+
+  // ----- Smooth step changes (email <-> code) -----
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motionMs = (ms) => (reducedMotion() ? 0 : ms);
+  let enterDirection = null; // 'forward' | 'back': the next render slides the panel in from that side
+
+  /** Slides the current step out; resolves when it is gone. */
+  function leaveStep(direction) {
+    const inner = root.querySelector('.auth-panel-inner');
+    if (!inner || reducedMotion()) return Promise.resolve();
+    inner.classList.remove('is-step-in', 'is-step-in-back'); // otherwise the old "in" animation wins
+    inner.classList.add(direction === 'back' ? 'is-step-out-back' : 'is-step-out');
+    enterDirection = direction;
+    return new Promise((resolve) => setTimeout(resolve, 220));
   }
 
   function secondsUntilResend() {
@@ -86,7 +111,7 @@ export function renderLoginView(container, { query } = {}) {
         <form data-email-form novalidate class="auth-form">
           <label class="field">
             <span class="field-label">University email</span>
-            <input name="email" type="email" required autocomplete="email" placeholder="firstname.lastname@edu.aau.at" value="${esc(state.email)}"${disabled}>
+            <input name="email" type="email" required autocomplete="email" placeholder="example@edu.aau.at" value="${esc(state.email)}"${disabled}>
           </label>
           ${error}
           <button class="btn btn--block btn--lg" type="submit"${disabled}>${state.busy ? 'Sending…' : LOGIN.emailCodes ? 'Send login code' : 'Email me a login link'}</button>
@@ -128,19 +153,35 @@ export function renderLoginView(container, { query } = {}) {
           ${resend}`;
     }
 
-    root.innerHTML = `
-      <div class="auth-shell">
-        ${brandPanel()}
-        <section class="auth-panel">
-          <div class="auth-panel-inner">
-            <div class="auth-logo auth-logo--mobile">
-              <span class="auth-logo-mark"><i></i><i></i><i></i><i></i></span>
-              UniSpaces
-            </div>
-            ${panel}
-          </div>
-        </section>
-      </div>`;
+    const panelHtml = `
+      <div class="auth-logo auth-logo--mobile">
+        <span class="auth-logo-mark"><i></i><i></i><i></i><i></i></span>
+        UniSpaces
+      </div>
+      ${panel}`;
+    // Only the form side changes between renders, so the background keeps moving smoothly.
+    let inner = root.querySelector('.auth-shell .auth-panel-inner');
+    if (inner) {
+      inner.innerHTML = panelHtml;
+    } else {
+      root.innerHTML = `
+        <div class="auth-shell">
+          ${brandPanel()}
+          <section class="auth-panel">
+            <div class="auth-panel-glow" aria-hidden="true">${AURORA}</div>
+            <div class="auth-panel-inner">${panelHtml}</div>
+          </section>
+        </div>`;
+      inner = root.querySelector('.auth-panel-inner');
+    }
+    // Only touch the animation classes when a new step slides in: swapping them otherwise would
+    // restart the panel's fade-in on every render (e.g. when a button shows "Sending…").
+    if (enterDirection) {
+      inner.classList.remove('is-step-out', 'is-step-out-back', 'is-step-in', 'is-step-in-back');
+      void inner.offsetWidth; // restart the animation
+      inner.classList.add(enterDirection === 'back' ? 'is-step-in-back' : 'is-step-in');
+      enterDirection = null;
+    }
     if (state.busy) return;
     if (state.step === 'email') root.querySelector('input[name="email"]')?.focus();
     else focusDigit(Math.min(state.digits.filter(Boolean).length, LOGIN.codeLength - 1));
@@ -263,6 +304,7 @@ export function renderLoginView(container, { query } = {}) {
 
   async function sendCode() {
     await sendLoginEmail(state.email, next);
+    if (state.step !== 'sent') await leaveStep('forward'); // email form slides out, code entry slides in
     state.step = 'sent';
     state.digits = [];
     state.sentAt = Date.now();
@@ -296,9 +338,11 @@ export function renderLoginView(container, { query } = {}) {
         showToast(LOGIN.emailCodes ? 'A new code was sent.' : 'A new login link was sent.');
       });
     } else if (event.target.closest('[data-change-email]')) {
-      state.step = 'email';
-      state.error = '';
-      render();
+      leaveStep('back').then(() => {
+        state.step = 'email';
+        state.error = '';
+        render();
+      });
     } else if (event.target.closest('[data-sign-out]')) {
       signOut().finally(() => {
         state.step = 'email';

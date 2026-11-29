@@ -219,7 +219,6 @@ async function push(key, value) {
   let ownError = null;
   try {
     if (key === 'reservations') {
-      await expireOnServer();
       // Demo data first (e.g. a released sample booking), then the user's own rows.
       const demoRows = changed.filter(isDemoData);
       const ownRows = changed.filter((row) => !isDemoData(row));
@@ -309,9 +308,7 @@ export async function initCloudSync() {
     if (SYNCED[key]) push(key, value);
   });
 
-  // Rooms are released even when nobody touches them; any open app can trigger the server check.
-  expireOnServer();
-  setInterval(expireOnServer, 30_000);
+  // No timer-based release on the server any more: only the room's board ghosts a booking.
 
   const channel = supabase.channel('campus-sync');
   for (const table of Object.keys(TABLE_TO_KEY)) {

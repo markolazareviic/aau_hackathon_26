@@ -34,6 +34,7 @@
       <label>started <input id="ago" type="number" value="15" min="0"> min ago</label>
       <label>grace <input id="grace" type="number" value="0" min="0"> min</label>
       <label>empty for <input id="emptyFor" type="number" value="0" min="0"> min</label>
+      <label>after door exit <input id="emptyForHigh" type="number" value="0" min="0"> min</label>
     </div>
   </div>
 
@@ -56,7 +57,7 @@
     const now = Date.now();
     const list = [...occ.rooms()];
     if (!list.length) return;
-    const opt = { ...occ.options, graceMs: min("grace"), emptyForMs: min("emptyFor") };
+    const opt = { ...occ.options, graceMs: min("grace"), emptyForMs: min("emptyFor"), highConfidenceEmptyForMs: min("emptyForHigh") };
     const booking = { start: now - min("ago"), end: now + 60 * 60000 };
     document.getElementById("rooms").innerHTML = list.map(([id, s]) => {
       const ghost = isGhosted(booking, s, now, opt);
@@ -73,6 +74,11 @@
           <span>device ${s.deviceId}</span><span>status ${s.online === null ? "?" : s.online ? "online" : "offline"}</span>
           <span>last message ${age}</span><span>in state ${inState}</span>
           <span>${trusted ? "trusted" : "not trusted (stale, offline or cached only)"}</span>
+        </div>
+        <div class="row" style="margin-top:4px;color:var(--muted);font-size:13px">
+          <span>reason ${s.reason || "–"}</span><span>confidence ${s.confidence || "–"}</span>
+          <span>radar mode ${s.scanMode || "–"}</span>
+          <span>last door motion ${s.lastMotionAt ? ((now - s.lastMotionAt) / 1000).toFixed(0) + " s ago" : "none"}</span>
         </div>
         <pre>${s.raw ? JSON.stringify(s.raw) : ""}</pre>
       </div>`;

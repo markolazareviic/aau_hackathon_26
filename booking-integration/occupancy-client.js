@@ -26,7 +26,10 @@ export const DEFAULTS = {
   password: undefined,
   staleAfterMs: 15000,  // sensor heartbeat is 5 s: 3 missed heartbeats = not trusted
   graceMs: 10 * 60 * 1000,   // booking start + grace before a no-show can be declared
-  emptyForMs: 5 * 60 * 1000, // room must have been EMPTY this long (on top of the sensor's own 30 s)
+  emptyForMs: 5 * 60 * 1000, // room must have been EMPTY this long (on top of the sensor's own confirmation)
+  // EMPTY confirmed right after someone walked out through the door (sensor
+  // confidence "high") is stronger evidence, so it may ghost sooner.
+  highConfidenceEmptyForMs: 60 * 1000,
 };
 
 function loadMqttJs() {
@@ -47,6 +50,10 @@ function loadMqttJs() {
 //   live: bool,                    // a non-retained message arrived (not just the cached one)
 //   lastSeen: ms (Date.now() when the last message arrived),
 //   stateSince: ms (wall-clock estimate of when the current state began),
+//   reason: why the sensor chose the state, e.g. "pir_confirmed_exit", "sustained_absence"
+//   confidence: "high" (confirmed right after door activity) | "normal" | "low" (radar unusable)
+//   scanMode: "quick_pir" | "quick_boot" | "idle"
+//   lastMotionAt: ms (wall-clock time of the last PIR motion at the door, 0 = none seen)
 //   sensorFault, degraded, mmwaveValid, raw (last JSON message)
 // }
 export function connectOccupancy(options) {
@@ -61,7 +68,7 @@ export function connectOccupancy(options) {
     const id = roomFor(deviceId);
     if (!rooms.has(id)) {
       rooms.set(id, { deviceId, state: null, online: null, live: false, lastSeen: 0,
-                      stateSince: 0, sensorFault: false, degraded: false, mmwaveValid: false, raw: null });
+                      stateSince: 0, reason: null, confidence: null, scanMode: null, lastMotionAt: 0, sensorFault: false, degraded: false, mmwaveValid: false, raw: null });
     }
     return [id, rooms.get(id)];
   };
@@ -103,6 +110,12 @@ export function connectOccupancy(options) {
       v.state = o.state;
       // Device clock is uptime; convert "state since" to wall-clock time.
       v.stateSince = now - Math.max(0, (msg.timestamp_ms || 0) - (o.since_ms || 0));
+      v.reason = o.reason || null;
+      v.confidence = o.confidence || null;      // schema 2+
+      v.scanMode = o.scan_mode || null;
+      if (msg.pir && msg.pir.events > 0) {
+        v.lastMotionAt = now - Math.max(0, (msg.timestamp_ms || 0) - (msg.pir.last_motion_ms || 0));
+      }
       v.sensorFault = !!o.sensor_fault;
       v.degraded = !!o.degraded;
       v.mmwaveValid = !!(msg.mmwave && msg.mmwave.valid);
@@ -135,6 +148,8 @@ export function isTrusted(sensor, now = Date.now(), opt = DEFAULTS) {
 //   - the booking is active and its grace period is over
 //   - the sensor is online and sent a live message within staleAfterMs
 //   - the sensor says EMPTY (never UNKNOWN), and has said so for emptyForMs
+//     (or highConfidenceEmptyForMs when the EMPTY was confirmed right after
+//     someone walked out through the door)
 // Anything uncertain keeps the reservation: a broken or offline sensor must
 // never give a room away.
 export function isGhosted(booking, sensor, now = Date.now(), opt = DEFAULTS) {
@@ -144,5 +159,8 @@ export function isGhosted(booking, sensor, now = Date.now(), opt = DEFAULTS) {
   if (now - start < (opt.graceMs ?? DEFAULTS.graceMs)) return false;
   if (!isTrusted(sensor, now, opt)) return false;
   if (sensor.state !== "EMPTY") return false;
-  return now - sensor.stateSince >= (opt.emptyForMs ?? DEFAULTS.emptyForMs);
+  const need = sensor.confidence === "high"
+    ? (opt.highConfidenceEmptyForMs ?? DEFAULTS.highConfidenceEmptyForMs)
+    : (opt.emptyForMs ?? DEFAULTS.emptyForMs);
+  return now - sensor.stateSince >= need;
 }

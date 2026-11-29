@@ -10,7 +10,7 @@ import { getBuilding, getFloor, getRoom } from '../data/campus.js';
 import { availableEndTimes, availableStartTimes, bookableDays, daySlots } from '../services/bookingRules.js';
 import { now } from '../services/clock.js';
 import { notifyLive, onLiveUpdate } from '../services/live.js';
-import { createReservation, getRoomReservationsForDay } from '../services/reservations.js';
+import { createReservation, getReservations, getRoomReservationsForDay } from '../services/reservations.js';
 import { buildStatusIndex } from '../services/roomStatus.js';
 import { esc, setHTML } from '../utils/dom.js';
 import { floorToMinutes, formatDayLabel, formatDuration, formatTime, isSameDay } from '../utils/time.js';
@@ -28,6 +28,7 @@ const icons = {
 };
 
 const has = (list, date) => list.some((d) => +d === +date);
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const visibleDayCount = () => (window.innerWidth < 480 ? 3 : 4);
 const range = (start, end) => `${formatTime(new Date(start))}–${formatTime(new Date(end))}`;
 
@@ -39,22 +40,24 @@ function blockLabel(title, start, end) {
     : `<span class="book-block-label is-inline" title="${esc(title)}"><strong>${range(start, end)}</strong></span>`; // one square: just the time
 }
 
-export function openBookingDialog(roomId) {
+/** @param {{ focusId?: string }} options  focusId: a booking to show and highlight (opened from My bookings) */
+export function openBookingDialog(roomId, { focusId = null } = {}) {
   const room = getRoom(roomId);
   if (!room) return;
+  const focus = focusId ? getReservations().find((r) => r.id === focusId && r.roomId === roomId) : null;
   openDialog?.close();
 
   const building = getBuilding(room.buildingCode);
   const floor = getFloor(room.buildingCode, room.level);
   const state = {
-    day: now(), // day of the selection
+    day: focus ? new Date(focus.start) : now(), // day of the selection
     offset: 0, // index of the first visible day
     start: null,
     end: null,
     error: '',
     busy: false,
     scrollToStart: true,
-    autoDay: true,
+    autoDay: !focus, // opened from My bookings: show that booking's day instead
     confirmed: false, // false while choosing (outline + handle), true once the length was dragged (solid)
     drag: null, // { pointerId, x } while the handle is being dragged
     ignoreClick: false,
@@ -66,7 +69,7 @@ export function openBookingDialog(roomId) {
   dialog.setAttribute('aria-labelledby', 'book-dialog-title');
   dialog.innerHTML = `
     <div class="book-dialog-inner">
-      <button type="button" class="book-dialog-back" data-close>${icons.prev}<span>Map</span></button>
+      <button type="button" class="book-dialog-back" data-close>${icons.prev}<span>Rooms</span></button>
       <header class="book-dialog-head">
         <div>
           <h2 id="book-dialog-title">${esc(room.label)}</h2>
@@ -179,9 +182,9 @@ export function openBookingDialog(roomId) {
     const first = days[state.offset];
     const last = days[Math.min(days.length, state.offset + count) - 1];
     return `
-      <button type="button" class="book-arrow" data-shift="-1" aria-label="Earlier days"${state.offset === 0 ? ' disabled' : ''}>${icons.prev}</button>
+      <button type="button" class="book-arrow" data-shift="-1" aria-label="Previous day"${state.offset === 0 ? ' disabled' : ''}>${icons.prev}</button>
       <span class="book-range">${esc(formatDayLabel(first, at))} – ${esc(formatDayLabel(last, at))}</span>
-      <button type="button" class="book-arrow" data-shift="1" aria-label="Later days"${state.offset + count >= days.length ? ' disabled' : ''}>${icons.next}</button>`;
+      <button type="button" class="book-arrow" data-shift="1" aria-label="Next day"${state.offset + count >= days.length ? ' disabled' : ''}>${icons.next}</button>`;
   }
 
   function calendarGrid(days, at) {
@@ -220,9 +223,11 @@ export function openBookingDialog(roomId) {
           const firstSquare = row === 0 || Date.parse(booking.start) >= t; // starts in this square (or before the grid)
           const lastSquare = Date.parse(booking.end) <= t + SLOT_MS;
           cls += ' is-booked';
+          const isFocus = focus && booking.id === focus.id;
+          if (isFocus) cls += ' is-focus';
           if (firstSquare) {
             cls += ' is-block-start';
-            label = blockLabel('Reserved', booking.start, booking.end);
+            label = blockLabel(isFocus ? 'Your booking' : 'Reserved', booking.start, booking.end);
           }
           if (lastSquare) cls += ' is-block-end';
         } else if (!free) {
@@ -273,6 +278,11 @@ export function openBookingDialog(roomId) {
     }
 
     const { days } = resolve(at);
+    if (focus && !state.focusPlaced) {
+      state.focusPlaced = true;
+      const index = days.findIndex((d) => isSameDay(d, new Date(focus.start)));
+      if (index > 0) state.offset = index;
+    }
     const maxOffset = Math.max(0, days.length - visibleDayCount());
     state.offset = Math.min(Math.max(0, state.offset), maxOffset);
 
@@ -293,14 +303,15 @@ export function openBookingDialog(roomId) {
             Book ${!isSameDay(state.start, at) ? `${esc(formatDayLabel(state.start, at))} ` : ''}${range(state.start, state.end)} · ${formatDuration((state.end - state.start) / 60_000)}
           </button>
         </div>
-        <p class="muted book-dialog-hint">Check in within ${esc(BOOKING_RULES.noShowGraceLabel)} of the start, or the room is released.</p>`);
+        <p class="muted book-dialog-hint">If the room sensor detects nobody during your booking, the room is freed up for others.</p>`);
 
     if (state.scrollToStart) {
       state.scrollToStart = false;
       // Open at the selection, else at the current time (rooms are bookable 24/7), else at 08:00.
       const nowSlot = floorToMinutes(now(), BOOKING_RULES.slotMinutes);
       const morning = new Date(days[state.offset]); morning.setHours(8, 0, 0, 0);
-      const cell = el.cal.querySelector(`[data-slot="${+state.start}"]`)
+      const cell = el.cal.querySelector('.is-focus.is-block-start')
+        ?? el.cal.querySelector(`[data-slot="${+state.start}"]`)
         ?? el.cal.querySelector(`[data-slot="${+nowSlot}"]`)
         ?? el.cal.querySelector(`[data-slot="${+morning}"]`);
       if (cell) el.cal.scrollTop = Math.max(0, cell.offsetTop - 3 * cell.offsetHeight);
@@ -321,7 +332,7 @@ export function openBookingDialog(roomId) {
     const r = result.reservation;
     showToast(`${room.label} booked ${range(r.start, r.end)}.`, 'success');
     notifyLive();
-    dialog.close();
+    closeSmoothly();
   }
 
   // ---------------------------------------------------------------- events
@@ -352,7 +363,7 @@ export function openBookingDialog(roomId) {
   el.cal.addEventListener('pointercancel', endDrag);
 
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog || event.target.closest('[data-close]')) return dialog.close(); // backdrop or ✕
+    if (event.target === dialog || event.target.closest('[data-close]')) return closeSmoothly(); // backdrop or ✕
     if (state.ignoreClick || event.target.closest('[data-handle]')) return;
 
     const cell = event.target.closest('[data-slot]');
@@ -360,14 +371,28 @@ export function openBookingDialog(roomId) {
 
     const shift = event.target.closest('[data-shift]');
     if (shift) {
-      state.offset += Number(shift.dataset.shift) * visibleDayCount();
-      return render();
+      // One day per click, in both directions; the calendar slides in from that side.
+      const step = Number(shift.dataset.shift);
+      state.offset += step;
+      render();
+      el.cal.classList.remove('slide-next', 'slide-prev');
+      void el.cal.offsetWidth; // restart the animation
+      el.cal.classList.add(step > 0 ? 'slide-next' : 'slide-prev');
+      return;
     }
 
     if (event.target.closest('[data-book]')) return book();
     if (event.target.closest('[data-details-toggle]')) {
-      state.showDetails = !state.showDetails;
-      return render();
+      if (!state.showDetails) {
+        state.showDetails = true;
+        return render();
+      }
+      el.details.classList.add('is-closing');
+      setTimeout(() => {
+        el.details.classList.remove('is-closing');
+        state.showDetails = false;
+        render();
+      }, reducedMotion() ? 0 : 180);
     }
   });
 
@@ -399,6 +424,18 @@ export function openBookingDialog(roomId) {
     if (historyEntry && !leftByHistory && history.state?.bookingRoom === room.id) history.back();
     dialog.remove();
     if (openDialog === dialog) openDialog = null;
+  });
+
+  // Esc and the close buttons fade the popup out instead of cutting it off.
+  function closeSmoothly() {
+    if (!dialog.open || dialog.classList.contains('is-closing')) return;
+    if (reducedMotion()) return dialog.close();
+    dialog.classList.add('is-closing');
+    setTimeout(() => dialog.close(), 200);
+  }
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeSmoothly();
   });
 
   openDialog = dialog;

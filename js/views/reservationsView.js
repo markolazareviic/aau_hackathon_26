@@ -84,14 +84,14 @@ export function renderReservationsView(container) {
     if (button) return runAction(button.dataset.action, button.dataset.id);
     // Anywhere else on a card: open that room's booking view.
     const card = event.target.closest('[data-open-room]');
-    if (card) openBookingDialog(card.dataset.openRoom);
+    if (card) openBookingDialog(card.dataset.openRoom, { focusId: card.dataset.reservationId });
   });
 
   root.addEventListener('keydown', (event) => {
     const card = event.target.closest?.('[data-open-room]');
     if (card && event.target === card && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
-      openBookingDialog(card.dataset.openRoom);
+      openBookingDialog(card.dataset.openRoom, { focusId: card.dataset.reservationId });
     }
   });
 

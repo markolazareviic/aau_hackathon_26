@@ -2,13 +2,9 @@
  * One booking in "My bookings" (and on the room page): date tile, room, time, status and actions.
  * The whole card is clickable (data-open-room); the buttons inside do their own thing.
  */
-import { BOOKING_RULES } from '../config.js';
 import { getRoom } from '../data/campus.js';
 import {
   canCancel,
-  canCheckIn,
-  getCheckInDeadline,
-  getCheckInOpensAt,
   reservationState,
 } from '../services/bookingRules.js';
 import { esc } from '../utils/dom.js';
@@ -16,23 +12,19 @@ import { formatDayLabel, formatDuration, formatTime, isSameDay } from '../utils/
 
 const STATE_LABELS = {
   upcoming: 'Upcoming',
-  'check-in-open': 'Check in now',
+  'check-in-open': 'Reserved',
   'checked-in': 'Checked in',
   completed: 'Completed',
-  released: 'Released · no-show',
+  released: 'Ghosted',
   cancelled: 'Cancelled',
 };
 
 function hint(reservation, state) {
   switch (state) {
-    case 'upcoming':
-      return `Check-in opens at ${formatTime(getCheckInOpensAt(reservation))}`;
-    case 'check-in-open':
-      return `Check in by ${formatTime(getCheckInDeadline(reservation))}, or it is released`;
     case 'checked-in':
-      return reservation.checkInSource === 'sensor' ? 'Checked in automatically by the room sensor' : 'You are checked in';
+      return reservation.checkInSource === 'sensor' ? 'The room sensor sees you are there' : '';
     case 'released':
-      return `Nobody checked in within ${BOOKING_RULES.noShowGraceLabel}`;
+      return 'The room sensor detected nobody, so the room was freed up';
     default:
       return '';
   }
@@ -49,14 +41,12 @@ export function reservationCard(reservation, at, { showRoom = true } = {}) {
   const dayWord = isSameDay(start, at) ? 'Today' : formatDayLabel(start, at) === 'Tomorrow' ? 'Tmrw' : start.toLocaleDateString('en-GB', { weekday: 'short' });
 
   const actions = [
-    canCheckIn(reservation, at) &&
-      `<button type="button" class="btn btn--small" data-action="check-in" data-id="${esc(reservation.id)}">Check in</button>`,
     canCancel(reservation, at) &&
       `<button type="button" class="btn btn--small btn--ghost booking-cancel" data-action="cancel" data-id="${esc(reservation.id)}">Cancel</button>`,
   ].filter(Boolean);
 
   return `
-    <article class="booking-item booking-item--${state}"${room ? ` data-open-room="${esc(room.id)}" tabindex="0" role="button"
+    <article class="booking-item booking-item--${state}"${room ? ` data-open-room="${esc(room.id)}" data-reservation-id="${esc(reservation.id)}" tabindex="0" role="button"
              aria-label="${esc(room.label)}, ${esc(formatDayLabel(start, at))} ${formatTime(start)} to ${formatTime(end)}"` : ''}>
       <div class="booking-date" aria-hidden="true">
         <span>${esc(dayWord)}</span>

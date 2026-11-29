@@ -67,9 +67,7 @@ function bookingFormHTML() {
       </div>
       <div class="notice" role="note">
         <strong>Note:</strong>
-        <span>Your reservation is cancelled automatically if the room stays empty (no check-in)
-        for ${BOOKING_RULES.noShowGraceLabel} after the scheduled start.
-        Check-in opens ${BOOKING_RULES.checkInOpensMinutesBefore} minutes before. The room sensor checks you in automatically.</span>
+        <span>If the room sensor detects nobody during your booking, the room is freed up for other students.</span>
       </div>
     </form>`;
 }
@@ -98,7 +96,7 @@ export function renderRoomView(container, { params, query }) {
   root.innerHTML = `
     ${query.from === 'book'
       ? '<a class="back-link" href="#/book">← Choose another room</a>'
-      : `<a class="back-link" href="#/map?b=${building.code}&f=${floor.level}">← Map</a>`}
+      : `<a class="back-link" href="#/map?b=${building.code}&f=${floor.level}">← Rooms</a>`}
 
     <div class="page-header">
       <div>
@@ -347,8 +345,7 @@ export function renderRoomView(container, { params, query }) {
       message = 'Checked in. Enjoy the room!';
     } else {
       result = quickBook(room.id, { title: 'Booking' });
-      message = result.ok && `${room.label} is yours until ${formatTime(new Date(result.reservation.end))}. ` +
-        `Check in within ${BOOKING_RULES.noShowGraceLabel}.`;
+      message = result.ok && `${room.label} is yours until ${formatTime(new Date(result.reservation.end))}.`;
     }
     showToast(result.ok ? message : result.error, result.ok ? 'success' : 'error');
     notifyLive();

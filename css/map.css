@@ -498,3 +498,878 @@
 .fp-room--booked .fp-room-meta { fill: rgba(255, 255, 255, 0.85); }
 .fp-room--booked .fp-status-dot { fill: #ffffff; }
 .fp-room--booked .fp-status-ring { stroke: #ffffff; }
+
+/* Phones: room tiles instead of the wide floor plan (see roomTiles in floorPlan.js) */
+.fp-tiles {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .floorplan-scroll .floorplan-svg {
+    display: none;
+  }
+
+  .fp-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .fp-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 76px;
+    padding: 10px;
+    border: 1.5px solid var(--room-color-2);
+    border-radius: 12px;
+    background: var(--room-color);
+    color: #ffffff;
+    text-decoration: none;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+
+  .fp-tile:active {
+    transform: scale(0.97);
+  }
+
+  .fp-tile strong {
+    font-size: 0.85rem;
+    line-height: 1.2;
+  }
+
+  .fp-tile-meta {
+    font-size: 0.72rem;
+    opacity: 0.85;
+  }
+
+  .fp-tile-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .fp-tile-status i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .fp-tile.is-dimmed,
+  .fp-tile.is-faded {
+    opacity: 0.35;
+  }
+
+  .fp-tile.is-highlighted {
+    outline: 3px solid var(--color-text);
+    outline-offset: 2px;
+  }
+
+  /* Room page: past time slots only add scrolling on a phone */
+  .slot.is-past {
+    display: none;
+  }
+}
+
+/* ---------- Status filter: one status at a time ---------- */
+.legend-item[aria-pressed="true"] {
+  border-color: var(--swatch);
+  background: color-mix(in srgb, var(--swatch) 14%, var(--color-surface));
+  font-weight: 600;
+}
+
+.legend-item.is-muted {
+  opacity: 0.45;
+}
+
+.legend-reset {
+  padding: 3px 6px;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font-size: 0.84rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.legend-reset:hover {
+  color: var(--color-text);
+}
+
+/* Filtered-out rooms: greyed and not tappable */
+.fp-room.is-dimmed,
+.fp-tile.is-dimmed {
+  opacity: 0.22;
+  filter: grayscale(1);
+  pointer-events: none;
+  cursor: default;
+  animation: room-dim 0.25s var(--ease);
+}
+
+@keyframes room-dim {
+  from { opacity: 1; filter: grayscale(0); }
+}
+
+.map-empty {
+  margin: var(--space-3) 0 0;
+  text-align: center;
+}
+
+/* ---------- "Book a room in 3 steps" ---------- */
+.map-howto {
+  margin-bottom: var(--space-4);
+  padding: 16px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  animation: view-in 0.35s var(--ease) 0.1s backwards;
+}
+
+.map-howto-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: 12px;
+}
+
+.map-howto-head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.map-howto ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.map-howto li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  column-gap: 10px;
+  row-gap: 2px;
+  font-size: 0.86rem;
+  counter-increment: step;
+}
+
+.map-howto li::before {
+  content: counter(step);
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.map-howto li span {
+  color: var(--color-muted);
+}
+
+@media (max-width: 720px) {
+  .map-howto ol {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+/* ---------- Entrance: rooms pop in one after another when the map opens ---------- */
+@keyframes room-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+}
+
+.is-entering .fp-tile,
+.is-entering .fp-room:not(.is-dimmed) {
+  animation: room-in 0.4s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.is-entering .fp-room:nth-of-type(2) { --i: 1; }
+.is-entering .fp-room:nth-of-type(3) { --i: 2; }
+.is-entering .fp-room:nth-of-type(4) { --i: 3; }
+.is-entering .fp-room:nth-of-type(5) { --i: 4; }
+.is-entering .fp-room:nth-of-type(6) { --i: 5; }
+.is-entering .fp-room:nth-of-type(n+7) { --i: 6; }
+
+/* Tiles respond to the finger */
+.fp-tile:not(.is-dimmed):hover {
+  filter: brightness(1.06);
+}
+
+/* SVG rooms ignore CSS grayscale in some browsers: grey them explicitly */
+.fp-room.is-dimmed .fp-room-shape,
+:root[data-theme="dark"] .fp-room.is-dimmed .fp-room-shape {
+  fill: var(--color-border-strong);
+  stroke: var(--color-border-strong);
+}
+
+/* ---------- Impact today ---------- */
+.impact {
+  margin-bottom: var(--space-4);
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, #8b5cf6 30%, var(--color-border));
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, #8b5cf6 12%, transparent), transparent 60%),
+    var(--color-surface);
+  animation: view-in 0.35s var(--ease) backwards;
+}
+
+.impact-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  font-size: 0.84rem;
+}
+
+.impact-title {
+  font-weight: 600;
+}
+
+.impact-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.impact-stat {
+  display: grid;
+  gap: 2px;
+}
+
+.impact-stat strong {
+  color: #7c3aed;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme="dark"] .impact-stat strong {
+  color: #a78bfa;
+}
+
+.impact-stat span {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+@media (max-width: 720px) {
+  .impact {
+    padding: 14px;
+  }
+
+  .impact-stat strong {
+    font-size: 1.25rem;
+  }
+
+  .impact-stat span {
+    font-size: 0.72rem;
+  }
+}
+
+/* ---------- A room was just released: it pulses for a few seconds ---------- */
+@keyframes released-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.7); transform: scale(1); }
+  15%  { transform: scale(1.06); }
+  30%  { transform: scale(1); }
+  70%  { box-shadow: 0 0 0 14px rgba(139, 92, 246, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); }
+}
+
+.fp-tile.is-just-released {
+  animation: released-pulse 1.6s var(--ease) 4;
+}
+
+@keyframes released-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(139, 92, 246, 0)); }
+  50%      { filter: drop-shadow(0 0 14px rgba(139, 92, 246, 0.9)); }
+}
+
+.fp-room.is-just-released {
+  animation: released-glow 1.6s var(--ease) 4;
+}
+
+/* ---------- Ghosts: released rooms are haunted by a small, friendly ghost ---------- */
+/* Where each ghost flies is decided at random in js/services/ghostFlight.js. */
+.fp-ghost-wander,
+.tile-ghost {
+  will-change: transform;
+}
+
+@keyframes fp-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+
+.fp-ghost-shadow {
+  fill: rgba(0, 0, 0, 0.18);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ghost-shadow var(--dur, 4s) ease-in-out var(--del, 0s) infinite;
+}
+
+@keyframes ghost-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.9; }
+  50%      { transform: scaleX(0.65); opacity: 0.45; }
+}
+
+.fp-ghost-float {
+  animation: fp-float var(--dur, 4s) ease-in-out var(--del, 0s) infinite;
+}
+
+/* Phone tiles: the ghost floats in the top-right corner */
+.fp-tile {
+  position: relative;
+  overflow: hidden;
+}
+
+.tile-ghost {
+  position: absolute;
+  top: 8px;
+  right: 16px; /* room for its small loop */
+  width: 24px;
+  height: 31px;
+  overflow: visible;
+}
+
+.tile-ghost path {
+  fill: rgba(255, 255, 255, 0.25);
+  stroke: #ffffff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.tile-ghost circle {
+  fill: #ffffff;
+}
+
+
+.fp-tile.is-dimmed .tile-ghost {
+  display: none;
+}
+
+/* Impact card sits below the map */
+.map-card + .impact {
+  margin-top: var(--space-4);
+}
+
+/* Labels under the stairs / WC icons */
+.fp-facility .fp-facility-label {
+  fill: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Dashed corridor line and stairs/WC outlines: visible enough to read the floor plan */
+.fp-corridor-line {
+  stroke: color-mix(in srgb, var(--color-muted) 55%, transparent);
+  stroke-width: 2;
+  stroke-dasharray: 6 8;
+}
+
+.fp-facility rect {
+  fill: color-mix(in srgb, var(--color-muted) 5%, transparent);
+  stroke: color-mix(in srgb, var(--color-muted) 55%, transparent);
+  stroke-width: 1.6;
+  stroke-dasharray: 6 5;
+}
+
+.fp-facility .fp-facility-icon {
+  stroke: color-mix(in srgb, var(--color-text) 65%, transparent);
+}
+
+.fp-facility .fp-facility-label {
+  fill: color-mix(in srgb, var(--color-text) 65%, transparent);
+}
+
+/* Small purple dot in front of the "Ghosted" explanation under the map */
+.map-tip-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--status-ghosted);
+  vertical-align: 0.05em;
+}
+
+/* ---------- Impact card: calm, like the other cards (overrides the purple version above) ---------- */
+.impact {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.impact-head {
+  margin-bottom: 14px;
+}
+
+.impact-title {
+  font-size: 0.95rem;
+}
+
+.impact-stat {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--color-bg);
+}
+
+.impact-stat strong,
+:root[data-theme="dark"] .impact-stat strong {
+  color: var(--color-text);
+  font-size: 1.5rem;
+  font-weight: 650;
+}
+
+@media (max-width: 720px) {
+  .impact {
+    padding: 14px;
+  }
+
+  .impact-stats {
+    gap: 8px;
+  }
+
+  .impact-stat {
+    padding: 10px;
+  }
+
+  .impact-stat strong,
+  :root[data-theme="dark"] .impact-stat strong {
+    font-size: 1.2rem;
+  }
+}
+
+/* ---------- Stat tiles: a soft, slowly drifting colour glow behind each number ---------- */
+/* purple = no-shows released, blue = room time given back, green = rooms free right now */
+.impact-stat {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.impact-stat:nth-child(1) { --glow-a: #8b5cf6; --glow-b: #ec4899; }
+.impact-stat:nth-child(2) { --glow-a: #2563eb; --glow-b: #06b6d4; }
+.impact-stat:nth-child(3) { --glow-a: #16a34a; --glow-b: #06b6d4; }
+
+.impact-stat::before,
+.impact-stat::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 140%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(28px);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.impact-stat::before {
+  top: -90%;
+  right: -60%;
+  background: var(--glow-a);
+  animation: stat-glow-a 9s ease-in-out infinite alternate;
+}
+
+.impact-stat::after {
+  bottom: -100%;
+  left: -70%;
+  background: var(--glow-b);
+  opacity: 0.18;
+  animation: stat-glow-b 11s ease-in-out infinite alternate;
+}
+
+.impact-stat:nth-child(2)::before { animation-delay: -3s; }
+.impact-stat:nth-child(3)::before { animation-delay: -6s; }
+.impact-stat:nth-child(2)::after  { animation-delay: -4s; }
+.impact-stat:nth-child(3)::after  { animation-delay: -8s; }
+
+@keyframes stat-glow-a {
+  to { transform: translate(-25%, 20%) scale(1.15); }
+}
+
+@keyframes stat-glow-b {
+  to { transform: translate(30%, -18%) scale(0.9); }
+}
+
+:root[data-theme="dark"] .impact-stat::before { opacity: 0.35; }
+:root[data-theme="dark"] .impact-stat::after  { opacity: 0.22; }
+
+/* Same colours for all three tiles, and a livelier drift (overrides the per-tile colours above) */
+.impact-stat:nth-child(n) {
+  --glow-a: #2563eb;
+  --glow-b: #8b5cf6;
+}
+
+.impact-stat::before {
+  animation: stat-live-a 5s ease-in-out infinite alternate;
+}
+
+.impact-stat::after {
+  opacity: 0.24;
+  animation: stat-live-b 6.5s ease-in-out infinite alternate;
+}
+
+.impact-stat:nth-child(2)::before { animation-delay: -1.7s; }
+.impact-stat:nth-child(3)::before { animation-delay: -3.4s; }
+.impact-stat:nth-child(2)::after  { animation-delay: -2.2s; }
+.impact-stat:nth-child(3)::after  { animation-delay: -4.4s; }
+
+@keyframes stat-live-a {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(-35%, 30%) scale(1.2); }
+  100% { transform: translate(-60%, 5%) scale(0.95); }
+}
+
+@keyframes stat-live-b {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(40%, -25%) scale(1.15); }
+  100% { transform: translate(70%, 0) scale(0.9); }
+}
+
+:root[data-theme="dark"] .impact-stat::after { opacity: 0.3; }
+
+/* ---------- Light gradients on the room tiles (desktop plan + phone tiles) ---------- */
+.fp-room--free .fp-room-shape,
+:root[data-theme="dark"] .fp-room--free .fp-room-shape       { fill: url(#fp-grad-free); }
+.fp-room--booked .fp-room-shape,
+:root[data-theme="dark"] .fp-room--booked .fp-room-shape     { fill: url(#fp-grad-booked); }
+.fp-room--ghosted .fp-room-shape,
+:root[data-theme="dark"] .fp-room--ghosted .fp-room-shape    { fill: url(#fp-grad-ghosted); }
+
+/* keep the dimmed (filtered-out) look and the hover darkening */
+.fp-room.is-dimmed .fp-room-shape,
+:root[data-theme="dark"] .fp-room.is-dimmed .fp-room-shape {
+  fill: var(--color-border-strong);
+}
+
+.fp-room:not(.is-dimmed):hover .fp-room-shape,
+.fp-room:not(.is-dimmed):focus-visible .fp-room-shape {
+  fill: var(--room-color-2);
+}
+
+.fp-tile.fp-room--free    { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.fp-tile.fp-room--booked  { background: linear-gradient(135deg, #f05555, #e03131); }
+.fp-tile.fp-room--ghosted { background: linear-gradient(135deg, #9873f8, #8352f0); }
+
+/* ---------- Login colours (blue, purple, pink, green, cyan) as a live mix ---------- */
+/* Stat tiles: two layers of colour spots that slowly turn in opposite directions. */
+.impact-stat::before,
+.impact-stat::after {
+  inset: -60%;
+  top: -60%;
+  right: -60%;
+  bottom: -60%;
+  left: -60%;
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: 0;
+  filter: blur(22px);
+}
+
+.impact-stat::before {
+  background:
+    radial-gradient(circle at 25% 30%, #2563eb 0, transparent 28%),
+    radial-gradient(circle at 72% 28%, #ec4899 0, transparent 26%),
+    radial-gradient(circle at 55% 75%, #10b981 0, transparent 28%);
+  opacity: 0.45;
+  animation: stat-aurora-spin 14s linear infinite;
+}
+
+.impact-stat::after {
+  background:
+    radial-gradient(circle at 30% 70%, #06b6d4 0, transparent 28%),
+    radial-gradient(circle at 75% 65%, #8b5cf6 0, transparent 28%);
+  opacity: 0.45;
+  animation: stat-aurora-spin 18s linear infinite reverse;
+}
+
+.impact-stat:nth-child(2)::before { animation-delay: -5s; }
+.impact-stat:nth-child(3)::before { animation-delay: -10s; }
+.impact-stat:nth-child(2)::after  { animation-delay: -7s; }
+.impact-stat:nth-child(3)::after  { animation-delay: -12s; }
+
+@keyframes stat-aurora-spin {
+  from { transform: rotate(0deg) scale(1); }
+  50%  { transform: rotate(180deg) scale(1.15); }
+  to   { transform: rotate(360deg) scale(1); }
+}
+
+:root[data-theme="dark"] .impact-stat::before,
+:root[data-theme="dark"] .impact-stat::after {
+  opacity: 0.55;
+}
+
+/* Step numbers 1–3: the same colour mix, gently flowing */
+.map-howto li::before {
+  background: linear-gradient(120deg, #2563eb, #8b5cf6, #ec4899, #06b6d4, #2563eb);
+  background-size: 300% 300%;
+  animation: step-num-flow 8s ease-in-out infinite;
+}
+
+.map-howto li:nth-child(2)::before { animation-delay: -2.7s; }
+.map-howto li:nth-child(3)::before { animation-delay: -5.4s; }
+
+@keyframes step-num-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+/* Balance: calmer step numbers (two colours instead of four), stronger colour in the stat tiles */
+.map-howto li::before {
+  background: linear-gradient(120deg, #3b82f6, #8b5cf6, #3b82f6);
+  background-size: 200% 200%;
+}
+
+.impact-stat::before,
+.impact-stat::after {
+  opacity: 0.7;
+  filter: blur(18px) saturate(1.15);
+}
+
+:root[data-theme="dark"] .impact-stat::before,
+:root[data-theme="dark"] .impact-stat::after {
+  opacity: 0.75;
+}
+
+/* A soft base tint, so no tile ever drifts back to plain white/grey */
+.impact-stat {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(139, 92, 246, 0.16));
+}
+
+:root[data-theme="dark"] .impact-stat {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(139, 92, 246, 0.22));
+}
+
+/* ---------- One shared background seen through the three stat tiles ("windows") ----------
+   Each tile's colour layer is as wide as the whole row and shifted left by the tile's position,
+   so the three slices line up into one continuous background. Same animation, no per-tile delay,
+   so the slices move together. (Overrides the per-tile layers above.) */
+.impact-stats {
+  --stat-gap: 12px;
+  gap: var(--stat-gap);
+}
+
+.impact-stat:nth-child(1) { --i: 0; }
+.impact-stat:nth-child(2) { --i: 1; }
+.impact-stat:nth-child(3) { --i: 2; }
+
+.impact-stat::before,
+.impact-stat::after,
+.impact-stat:nth-child(n)::before,
+.impact-stat:nth-child(n)::after {
+  inset: auto;
+  top: -40%;
+  bottom: -40%;
+  left: calc(var(--i) * (-100% - var(--stat-gap)));
+  right: auto;
+  width: calc(300% + 2 * var(--stat-gap));
+  animation-delay: 0s;
+}
+
+.impact-stat::before {
+  background:
+    radial-gradient(ellipse 22% 70% at 12% 40%, #2563eb 0, transparent 70%),
+    radial-gradient(ellipse 20% 70% at 38% 65%, #10b981 0, transparent 70%),
+    radial-gradient(ellipse 22% 70% at 62% 35%, #ec4899 0, transparent 70%),
+    radial-gradient(ellipse 22% 70% at 88% 60%, #06b6d4 0, transparent 70%);
+  animation: stats-flow-a 12s ease-in-out infinite alternate;
+}
+
+.impact-stat::after {
+  background:
+    radial-gradient(ellipse 20% 70% at 25% 70%, #8b5cf6 0, transparent 70%),
+    radial-gradient(ellipse 20% 70% at 50% 30%, #2563eb 0, transparent 70%),
+    radial-gradient(ellipse 20% 70% at 78% 30%, #8b5cf6 0, transparent 70%);
+  animation: stats-flow-b 15s ease-in-out infinite alternate;
+}
+
+@keyframes stats-flow-a {
+  0%   { transform: translateX(-6%) scale(1); }
+  50%  { transform: translateX(4%) scale(1.06); }
+  100% { transform: translateX(8%) scale(1); }
+}
+
+@keyframes stats-flow-b {
+  0%   { transform: translateX(7%); }
+  50%  { transform: translateX(-3%); }
+  100% { transform: translateX(-8%); }
+}
+
+@media (max-width: 720px) {
+  .impact-stats {
+    --stat-gap: 8px;
+  }
+}
+
+/* ---------- Only the button blue for the step numbers and the stat tiles ---------- */
+/* Step numbers: button blue with a lighter blue gently moving through */
+.map-howto li::before {
+  background: linear-gradient(120deg, var(--color-primary), #60a5fa, var(--color-primary));
+  background-size: 200% 200%;
+}
+
+/* Stat tiles: a slight blue gradient, slowly moving (still one shared background through all three) */
+.impact-stat,
+:root[data-theme="dark"] .impact-stat {
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+}
+
+.impact-stat::before {
+  background:
+    radial-gradient(ellipse 26% 75% at 15% 40%, var(--color-primary) 0, transparent 70%),
+    radial-gradient(ellipse 24% 75% at 55% 65%, var(--color-primary) 0, transparent 70%),
+    radial-gradient(ellipse 26% 75% at 90% 35%, var(--color-primary) 0, transparent 70%);
+  opacity: 0.22;
+  filter: blur(20px);
+}
+
+.impact-stat::after {
+  background:
+    radial-gradient(ellipse 22% 75% at 35% 30%, #60a5fa 0, transparent 70%),
+    radial-gradient(ellipse 22% 75% at 75% 70%, #60a5fa 0, transparent 70%);
+  opacity: 0.25;
+  filter: blur(20px);
+}
+
+:root[data-theme="dark"] .impact-stat::before { opacity: 0.35; }
+:root[data-theme="dark"] .impact-stat::after  { opacity: 0.3; }
+
+/* ---------- Stat tiles: exactly the step-number blue (solid button blue + moving lighter blue), white text ---------- */
+.impact-stat,
+:root[data-theme="dark"] .impact-stat {
+  background: var(--color-primary);
+}
+
+.impact-stat::before,
+:root[data-theme="dark"] .impact-stat::before {
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(120deg, var(--color-primary), #60a5fa, var(--color-primary), #60a5fa, var(--color-primary));
+  background-size: 200% 100%;
+  opacity: 1;
+  filter: none;
+  transform: none;
+  animation: stats-blue-flow 8s ease-in-out infinite;
+}
+
+.impact-stat::after,
+:root[data-theme="dark"] .impact-stat::after {
+  display: none;
+}
+
+@keyframes stats-blue-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+.impact-stat strong,
+:root[data-theme="dark"] .impact-stat strong,
+.impact-stat span {
+  color: #ffffff;
+}
+
+.impact-stat span {
+  opacity: 0.88;
+}
+
+/* ---------- "Live sensor" badge on rooms with the real board ---------- */
+.fp-sensor rect {
+  fill: rgba(255, 255, 255, 0.22);
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1;
+}
+
+.fp-sensor path,
+.fp-sensor circle {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.fp-sensor circle {
+  fill: #ffffff;
+  stroke: none;
+  animation: sensor-blink 1.6s ease-in-out infinite;
+}
+
+.fp-sensor text {
+  fill: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@keyframes sensor-blink {
+  50% { opacity: 0.35; }
+}
+
+.tile-sensor {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px 2px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.tile-sensor svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.tile-sensor svg circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+.fp-room.is-dimmed .fp-sensor,
+.fp-tile.is-dimmed .tile-sensor {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-sensor circle { animation: none; }
+}
+
+/* Phone tiles: the "Live" pill sits on its own line under the seats, not over the status */
+.tile-sensor {
+  position: static;
+  align-self: flex-start;
+  margin-top: 4px;
+}
