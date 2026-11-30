@@ -11,6 +11,48 @@ a reserved but empty room turns **ghosted** and can be booked by someone else ri
 |---|---|---|
 | ![Campus map](docs/screenshots/readme-map.png) | ![Booking popup](docs/screenshots/readme-booking.png) | ![Phone view](docs/screenshots/readme-phone.png) |
 
+## Try it yourself
+
+You need two browser tabs: the **web app** and the **room sensor** in the Velxio simulator.
+
+### 1. Open the web app
+- Live: **https://aauhackathon26.vercel.app/**
+- Or run it locally from the repo folder:
+  ```
+  python -m http.server 5500
+  ```
+  then open http://localhost:5500. Everything works locally except the emails, which need the Vercel deployment.
+- Click **Continue with demo account**. No email is needed.
+
+### 2. Start the room sensor (Velxio)
+1. Open **https://velxio.dev/editor/**. If a "Start a new project" dialog appears, click **Cancel**.
+2. **File → Import project** → choose [`velxio/room-occupancy.vlx`](velxio/room-occupancy.vlx).
+3. Click **Run (▶)**. The first build takes about 1–2 minutes. After about 5 s the board reports **EMPTY**.
+4. While it runs:
+   - click the **C4001 radar** → toggle **Target present** (someone is in the room)
+   - click the **PIR** → **Simulate motion** (someone walks through the door)
+
+In the app, **Study Room 1 (Z.0.01)** carries a **Live sensor** badge and follows the board. More details:
+[`velxio/README.md`](velxio/README.md).
+
+### 3. Demo shortcuts (desktop keyboard, on any page of the app)
+
+| Shortcut | What it does |
+|---|---|
+| `Shift + Alt + R` | Reserve **every room** (demo bookings, 2 h). The board is put on hold so it can't ghost anything yet |
+| `Shift + Alt + G` | **Ghost Study Room 1 now**, as if the board had reported it empty |
+| `Shift + Alt + C` | Clear the demo bookings and lift the hold (back to normal) |
+
+The same actions also work in the browser console: `uniDemo.reserveAll()`, `uniDemo.ghost()`, `uniDemo.clear()`.
+
+### 4. The scenario in 2 minutes
+1. **The problem:** press `Shift + Alt + R`. Every room on the map is red (reserved), and there's nowhere to study.
+2. **The board sees an empty room:** in Velxio, click the PIR → **Simulate motion**, then untick **Target present**.
+   (Or press `Shift + Alt + G` to skip the simulator.)
+3. **Study Room 1 turns purple (Ghosted):** it's booked, but nobody is there, so it's free to use.
+4. **Book it in one tap:** the room is yours. The original booker gets an email.
+5. **Reset:** press `Shift + Alt + C`.
+
 ## What it does
 
 - **Live campus map** – every room is **Free** (green), **Reserved** (red) or **Ghosted** (purple: booked,
@@ -46,7 +88,7 @@ XIAO ESP32-S3 (Velxio simulator)        Browser (static site on Vercel)         
 
 ### What is simulated / external (for the judges)
 
-- The board runs in the **Velxio simulator** (XIAO ESP32-S3 + PIR + C4001). Only **Study Room 1** is connected to it;
+- The board runs in the **Velxio simulator** (XIAO ESP32-S3 + PIR + C4001), project file [`velxio/room-occupancy.vlx`](velxio/room-occupancy.vlx). Only **Study Room 1** is connected to it;
   the other rooms have no sensor and stay reserved until the booking ends.
 - **Sample bookings** are generated every day so the map is not empty; the "Today on campus" numbers include them.
 - External services: **Supabase** (login + database), **HiveMQ** public MQTT broker, **Brevo** (email), **Vercel** (hosting).
@@ -63,6 +105,7 @@ css/                  styles (base, layout, map, booking, auth, motion)
 api/send-email.js     Vercel function that sends emails through Brevo
 supabase/             database schema and setup guide
 booking-integration/  board ↔ app integration: MQTT client, topics, monitor page
+velxio/               room sensor: Velxio project (room-occupancy.vlx) + how to run it
 ```
 
 ## Team
